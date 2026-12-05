@@ -71,6 +71,13 @@ eval select hex(payload) as payload_hex, hex(marker_text) as marker_hex, length(
             missing is null as is_missing
        from read_csv('$FILE_SQL_DATA_DIR/export.csv', header = true, nullstr = 'NULL', all_varchar = true);
 
+--echo # all_varchar preserves numeric spelling without treating the data as a header
+--exec rm -f "$FILE_SQL_DATA_DIR/export.csv"
+eval copy (select '00042' AS id, '001.50' AS score)
+       to '$FILE_SQL_DATA_DIR/export.csv' (format csv, header false);
+eval select column0 AS id_text, column1 AS score_text
+       from read_csv('$FILE_SQL_DATA_DIR/export.csv', all_varchar = true);
+
 --echo # reading files requires global FILE privilege
 --disable_result_log
 create user file_sql_reader@'%';

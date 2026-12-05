@@ -442,14 +442,15 @@ bool parse_strict_datetime(const std::string &text, int64_t &datetime_value)
   return valid;
 }
 
-ParsedValue parse_csv_value(const CsvField &field, const std::string &nullstr)
+ParsedValue parse_csv_value(const CsvField &field, const std::string &nullstr,
+                            const bool text_only = false)
 {
   ParsedValue value;
   const std::string &text = field.text_;
   value.text_ = text;
   if (!field.quoted_ && text == nullstr) {
     value.type_ = ObFileColumnType::NULL_TYPE;
-  } else if (text.empty()) {
+  } else if (text_only || text.empty()) {
     value.type_ = ObFileColumnType::VARCHAR;
   } else if (ascii_iequal(text, "true") || ascii_iequal(text, "false")) {
     value.type_ = ObFileColumnType::BOOLEAN;
@@ -731,10 +732,9 @@ int infer_csv_schema(const std::string &path,
   if (OB_SUCC(ret) && !header) {
     ++row_count;
     for (size_t i = 0; i < columns.size(); ++i) {
-      ParsedValue value = parse_csv_value(fields[i], nullstr);
+      ParsedValue value = parse_csv_value(fields[i], nullstr, all_varchar);
       columns[i].nullable_ = ObFileColumnType::NULL_TYPE == value.type_;
-      columns[i].type_ = all_varchar && ObFileColumnType::NULL_TYPE != value.type_
-                       ? ObFileColumnType::VARCHAR : value.type_;
+      columns[i].type_ = value.type_;
       columns[i].max_length_ = static_cast<int64_t>(value.text_.length());
     }
   }
@@ -753,10 +753,9 @@ int infer_csv_schema(const std::string &path,
       ++row_count;
       for (size_t i = 0; i < columns.size(); ++i) {
         const ParsedValue value = i < fields.size()
-                                ? parse_csv_value(fields[i], nullstr) : ParsedValue();
+                                ? parse_csv_value(fields[i], nullstr, all_varchar) : ParsedValue();
         columns[i].nullable_ = columns[i].nullable_ || ObFileColumnType::NULL_TYPE == value.type_;
-        columns[i].type_ = all_varchar && ObFileColumnType::NULL_TYPE != value.type_
-                         ? ObFileColumnType::VARCHAR : merge_type(columns[i].type_, value.type_);
+        columns[i].type_ = merge_type(columns[i].type_, value.type_);
         columns[i].max_length_ = std::max(columns[i].max_length_, static_cast<int64_t>(value.text_.length()));
       }
     }
@@ -1329,10 +1328,8 @@ int ObFileScanReader::get_next_csv_row(std::vector<ObFileCell> &cells)
     ++current_row_number_;
     for (size_t i = 0; OB_SUCC(ret) && i < fields.size(); ++i) {
       if (projected_columns_[i]) {
-        ParsedValue value = parse_csv_value(fields[i], nullstr_);
-        if (all_varchar_ && ObFileColumnType::NULL_TYPE != value.type_) {
-          value.type_ = ObFileColumnType::VARCHAR;
-        }
+        const bool text_only = all_varchar_ || columns_[i].type_ == ObFileColumnType::VARCHAR;
+        const ParsedValue value = parse_csv_value(fields[i], nullstr_, text_only);
         if (OB_FAIL(convert_value(value, columns_[i].type_, cells[i]))) {
           LOG_WARN("failed to convert csv field", K(ret), K(i), K(current_row_number_));
         }

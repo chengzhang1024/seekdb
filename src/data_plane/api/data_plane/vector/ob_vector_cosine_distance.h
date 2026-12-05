@@ -17,6 +17,7 @@
 #ifndef OCEANBASE_DATA_PLANE_API_OB_VECTOR_COSINE_DISTANCE_H_
 #define OCEANBASE_DATA_PLANE_API_OB_VECTOR_COSINE_DISTANCE_H_
 
+#include <cmath>
 #include "lib/utility/ob_print_utils.h"
 #include "lib/oblog/ob_log.h"
 #include "lib/ob_define.h"
@@ -40,6 +41,21 @@ struct ObVectorCosineDistance
 
 OB_INLINE int cosine_calculate_normal(const float *a, const float *b, const int64_t len, double &ip, double &abs_dist_a, double &abs_dist_b)
 {
+  double dot = ip;
+  double norm_a = abs_dist_a;
+  double norm_b = abs_dist_b;
+  for (int64_t i = 0; i < len; ++i) {
+    dot += a[i] * b[i];
+    norm_a += a[i] * a[i];
+    norm_b += b[i] * b[i];
+  }
+  if (std::isfinite(dot) && std::isfinite(norm_a) && std::isfinite(norm_b)) {
+    ip = dot;
+    abs_dist_a = norm_a;
+    abs_dist_b = norm_b;
+    return OB_SUCCESS;
+  }
+  // Replay exceptional inputs to report the first overflow with its partial sums.
   int ret = OB_SUCCESS;
   for (int64_t i = 0; OB_SUCC(ret) && i < len; ++i) {
     ip += a[i] * b[i];

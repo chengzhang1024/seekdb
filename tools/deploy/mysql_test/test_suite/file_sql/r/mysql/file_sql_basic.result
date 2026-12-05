@@ -41,4 +41,7 @@ id	name	score
 # COPY preserves embedded NUL, marker text, empty strings and SQL NULL
 payload_hex	marker_hex	empty_length	is_missing
 610062	4E554C4C	0	1
+# all_varchar preserves numeric spelling without treating the data as a header
+id_text	score_text
+00042	001.50
 # reading files requires global FILE privilege
