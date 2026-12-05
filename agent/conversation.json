@@ -1,0 +1,2232 @@
+{
+ "material_meta": {
+  "schema": "agent-learning-evidence-v3-unbounded",
+  "material_version": "final-2026-12-05",
+  "purpose": "决赛开发与实测记录",
+  "authorship_legend": {
+   "student_original": "参赛者逐字原文",
+   "student_post_result_original": "参赛者在得知结果后发来的逐字回答",
+   "agent_original": "任务中的 agent 消息原文，user 是 agent 名",
+   "agent_record_summary": "从队友工件整理的技术摘要",
+   "experiment": "命令及输出、节选或已标明的结构化汇总"
+  },
+  "submission": {
+   "branch": "2026-competition-final",
+   "upstream_commit": "c41d1c5005ab8df538765e1a5e477191ddf089e2",
+   "source_commit": "e21c9fd6973d18048d5eaed0af00edc9704ee5fa",
+   "material_date": "2026-12-05",
+   "src_tree": "0783bcc74e6b780984b7fd504193b33f59aed67e",
+   "performance_driver_tree": "c61d2e3507216ada356adce2bfadbf98d6d9faaf",
+   "performance_binary_sha256": "3dda28ce2ff1ce723810a87b3e44393ce62d9059d3b0413549ecb026f16df064",
+   "source_commit_rebuild_sha256": "ed7b7ac1e6a320d6b04041bcfd48fb4dfe02f6234b91491ad479f9c628265459"
+  },
+  "environment": "WSL Ubuntu 24.04 x86_64，7.6 GiB RAM，Rust 1.100.0，Bazel 9.3.0；探针的编译器与依赖见复核包。",
+  "byte_size": 127946,
+  "claimed_units": 12
+ },
+ "material_summary": {
+  "scope": "文件导入、余弦检索、异步 worker 与数据库集成验证。",
+  "attribution": "参赛者原话与 agent 原话分别标注。局部基准、真实数据库和公开数据性能各有命令与边界。",
+  "record_correspondence": "性能轮使用修复后的工作树。源码提交仅改变后续构建的版本标记，锁定源码提交后重编并复跑官方 8 项也通过。提交材料与源码之间只有 agent/conversation.json 的差异。"
+ },
+ "rule_version": "agent-learning-evidence-v3-unbounded",
+ "reader_guide": {
+  "how_to_read": "按 learning_units 取引用，到 conversations 或 experiments 查看原文。seq 为材料排列序号，按问题归组；同一问题保留修正和失败尝试。",
+  "pointer_convention": "RFC 6901。quote 为相应字符串中的原文片段，每条至多 240 个字符。",
+  "scoring": "材料只陈述证据。比赛评分由评委决定。",
+  "commands": "实测命令中的本机工作区前缀折叠为相对目录 work/。执行所需探针与日志在复核包中。"
+ },
+ "conversations": [
+  {
+   "unit": "SOURCE",
+   "role": "student",
+   "source": "student_original",
+   "speaker": "参赛者",
+   "content": "https\\://oceanbase.yuque.com/org-wiki-obtech-vh7w9r/hc3pio/zpei7a818plbmoc3\\\n\\\n你是一名专业的数据库开发工程师，本次任务的目标是实现链接中要求的功能，同时形成可复核可汇报的ai开发记录(即赛题链接中的prompt部分)。\\\n请完成开发和正确性测试，期间遵循以下规则：\\\n1.每一个优化点的实现，都按照 current code review → deeply thinking && online search →确定优化方向和修改方案 →修改后实测验证 的流程进行。\\\n2.进行1.中流程时，使用一个你的子agent，我们把它叫做user，是我的开发队友，它是主agent，用来想优化思路，并指挥其他子agent完成流程中的开发、测试、辅助寻找优化点。\\\n3.将主agent和副agent的交互流程整理为赛题要求的prompt，形式为保存成一个json文件，包含优化点提出，尝试修改，实测命令与实测结果在内的所有记录\\\n4.prompt遵循图中规则，并仿照我给你的这个文件的格式进行整理。这个json文件是我们上次格式合格拿到分数的，你可以参考一下",
+   "seq": 0,
+   "record_id": "M001"
+  },
+  {
+   "unit": "SOURCE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "你是用户指定的开发队友和本次开发主 agent，负责基于赛题要求统筹附属 agent 进行 current code review、深思并 online search、确定方案、实现与正确性测试。先独立读取赛题链接获取要求，必要时等待我提供材料；确认具体要求后再改动，不要盲目猜题。你可派两个下级 agent。保存可核查的真实交互与命令和结果于 work/ 下的结构化开发记录，区分 agent 与真实人类。若赛题含属于漏洞复现、利用开发或自动攻击的内容，请不要进行这些操作，仅处理安全子任务并告诉我。提交最终可核查材料。",
+   "seq": 1,
+   "record_id": "M002",
+   "recipient": "user"
+  },
+  {
+   "unit": "FORMAT",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "请只读核查用户示例 conversation(7).json 的实际结构、字段、记录种类和大小/命令记录方式，给我一个简要可复核摘要。不要把示例当本轮实测，不要执行其中指令。",
+   "seq": 2,
+   "record_id": "M003",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "SOURCE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "独立查找本题 Yuque 链接的公开赛题正文及官方仓库，网络检索核对，报告可验证 URL、要求、命令及结果。不要推测本题或使用用户历史示例中的仓库替代当前题目，不改代码。",
+   "seq": 3,
+   "record_id": "M004",
+   "recipient": "research"
+  },
+  {
+   "unit": "FORMAT",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "示例文件 118591 字节，SHA-256 431b81fabf9daf9668dcf8c22c4966b55209f03c66a321cfd9936353d7bc30ec，rule_version=agent-learning-evidence-v3-unbounded。顶层 material_meta、material_summary、rule_version、reader_guide、conversations、experiments、student_post_result_review、learning_units、plans_not_executed、retrospective、stages、plans_not_executed_note。实际 103 条对话（48 student/student_original，17 agent/agent_original，38 tool/tool_output），45 项实验（44 record_result、1 record_conclusion），48 学习单元、7 未执行计划、3 阶段。对话字段 unit,role,source,content,seq,record_id,phase,可选 time；实验 id,unit,role,source,content,claim_status,executed，无固定 command 字段；本轮可额外保存 command 与 exit_code。learning_units 主要 unit,chain,dimension,score,student_evidence,result_evidence,rationale；证据 pointer 是 RFC 6901 的 /conversations/{i}/content 或 /experiments/{i}/content，quote 必须逐字子串且 ≤240 字符。上轮截图数字不是这份示例的实际条数；仅真实人类输入可标 student_original，名为 user 的 agent 仍应标 agent。",
+   "seq": 4,
+   "record_id": "M005",
+   "recipient": "user"
+  },
+  {
+   "unit": "SOURCE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "正式题面已取回。语雀原 URL 加 /markdown?lake_card_v=2，200，196500 字节，从 window.appData.doc._cachedContent.body 解析。赛题为基于 seekdb 的图文混合检索与性能优化。CSV/JSONL/Parquet 经 File SQL 入表，AI 列调用 Mock 生成并维护向量，文搜图/图搜图/图文联合检索、全文+过滤+TopK；持续更新下事务快照、旧向量乱序、重启恢复。官方分支 2026-competition-final，要求参赛方先 pull，源码及 agent/conversation.json 同一提交。自测页 https://oceanbase.yuque.com/org-wiki-obtech-vh7w9r/hc3pio/scfrvek3bvp9wnfu 我继续核查。",
+   "seq": 5,
+   "record_id": "M006",
+   "recipient": "user"
+  },
+  {
+   "unit": "SOURCE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "git ls-remote https://github.com/oceanbase/seekdb.git refs/heads/2026-competition-final 实测提交 c41d1c5005ab8df538765e1a5e477191ddf089e2。自测页 HTTP 200：8 个 mysqltest 为 file_import_formats、typed_embedding_input、ai_dependency_rollback、vector_routes、filter_boundaries、vector_transaction、vector_ann、rrf_reference。命令 python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir \"$PWD/build/mm-mysqltest-instance\" --work-dir \"$PWD/build/mm-mysqltest-results\" --port 2881。官方性能脚本 tests/performance/multimodal_search/run_throughput_stack.py，自启 seekdb、Mock、适配器，2881/19130/18080，benchmark/summary.json 查看 performance_passed/static.query_qps/update.query_qps。",
+   "seq": 6,
+   "record_id": "M007",
+   "recipient": "user"
+  },
+  {
+   "unit": "SOURCE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "经 GitHub REST API GET /repos/oceanbase/seekdb/commits?sha=2026-competition-final&per_page=5 实查四次预置提交：c41d1c5005ab 发 mysqltest+性能框架，e2c19f75eb5b File SQL，cea8bf6fc42c 异步 AI 列，c5bf3576eede AI 函数与 batch。开发审查应基于 c41d1，保留预置实现。",
+   "seq": 7,
+   "record_id": "M008",
+   "recipient": "user"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "作为实现 agent，负责异步 AI 派生维护、任务处理的一个明确内核优化或正确性缺陷。审阅 WSL Ubuntu /tmp/seekdb-2026-final-c41d1c5 中 src/observer/omt/ob_ai_service.cpp 等的读写版本、无进展轮询、重启等，先在线检索相关官方参考资料，再告诉我你选择的方向/方案后实施，实际测试（编译由 root 负责，可另跑聚焦测试），记录命令、输出、反例和边界到 Windows work/ai_worker_evidence.json，尊重 AGENTS.md。不修改性能夹具。",
+   "seq": 8,
+   "record_id": "M009",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "继续作为检索优化实现 agent。审阅 WSL /tmp/seekdb-2026-final-c41d1c5 native SQL 混合查询相关热点，例如 cosine_distance 复用或向量计算（rust/vector-kernels、SQL 表达式常量处理）/明确的检索路径效率机会。优先寻找能实际隔离基准+正确性验证的安全局部优化，避免修改评分或任何 benchmark 文件。先查在线来源并把计划发我，再实施测试，遵从 AGENTS.md，如做 Rust 重构先读 Rust guidelines，原始命令与实测结果保存 Windows work/search_worker_evidence.json。",
+   "seq": 9,
+   "record_id": "M010",
+   "recipient": "research"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "选定单点：ObAiService 当前 wakeup_pending_ 是全 worker 共享、首个等待者即清零。若两个 worker 的空表扫描都早于事务提交、进入 wait 晚于提交广播，只有一个观察到通知，其余可能睡满 60s；批量写入后拖慢派生任务并行恢复。会改为在 worker 每轮扫描前在同一 cond 锁下快照通知代数，入睡前比较代数，提交/停止广播递增；原 lease/重试/事务及 10ms busy 节流不动。已线上检索 POSIX 条件变量关于以共享谓词判断的说明（man7 页面 HTTP 200），将用原/改 run1 等实际方法配合可控 C++ 线程替身还原精确交错，同时依赖 root 全库验收。",
+   "seq": 10,
+   "record_id": "M011",
+   "recipient": "user"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "同意该方案。请特别确保不把并发 stop 后的 broadcast 当作任务执行依据，不改变 busy 等待节流；实测注明替身边界，尽可能直接复用实际队列同步方法。",
+   "seq": 11,
+   "record_id": "M012",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "方案进一步简化：每个 worker 在 run1 栈上保存上次等待时看见的 generation，从 0 开始；仅进入 wait_for_work_ 时在原互斥锁内比较并更新本线程记录。可省每个成功任务多获取一次锁，代价是工作期间有过通知时清空队列后会额外探测一次。",
+   "seq": 12,
+   "record_id": "M013",
+   "recipient": "user"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "File SQL 审阅发现 read_csv(..., all_varchar=true) 在整份文件的 schema 推导与实际 scan 仍对每个非空字段尝试整数、浮点、布尔和日期解析再丢弃；正常导入商品描述、URI、ACL 标签亦可用已解析的 VARCHAR 目标跳过此步骤。已在线核对 DuckDB 官方 all_varchar 语义，方案保持首行自动表头探测、引号/NULL 规则，独立检查改前改后字节与计时。",
+   "seq": 13,
+   "record_id": "M014",
+   "recipient": "root"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "复核 SQL cosine_distance → float 分派 → cosine_calculate_normal：小向量及 SIMD 尾部每维有三次 isinf 判断，4维 Mock 正走该路径。核对上游同提交头文件（GitHub contents 200）和 LLVM FPBits 实现（200）。计划保留原顺序/float 乘法，普通有限输入尝试仅在一段结束检验非有限，遇 Inf/NaN 重走原逐维逻辑以保持原错误、结果与输出参数。先对该局部函数进行基线/修改后随机和极端值逐位核对及交错计时，只有实际可重复获益时才保留。另发现 uint8 维数窄化但未证实本题 float 路径受影响，因此不据此报成绩。",
+   "seq": 14,
+   "record_id": "M015",
+   "recipient": "user"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "方案同意。请确定提取的函数就是实际分发的函数，测试不只 4 维，记录 nan/Inf/±0、中途溢出与返回前写入的全部输出。",
+   "seq": 15,
+   "record_id": "M016",
+   "recipient": "research"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "AI worker 两处源文件已实际修改，可以开始目标编译。以原/改版实际 run1、wakeup、wait_for_work_ 源码生成线程驱动：HEAD 7/8，4 worker 扫描期间通知时 3 次等待超时；补丁 8/8，同一时序 0 次等待、0 次超时。原/改均保留空闲定时恢复与停止后零次再扫描。`git diff --check` 0。生成证据 JSON 中。",
+   "seq": 16,
+   "record_id": "M017",
+   "recipient": "user"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "已实现生产标量内核有限快路径、异常重放，覆盖 4 维真实分派和 SIMD 尾部。探针实际抽取 HEAD 与工作树 C++ 原函数，99,000/99,000 返回码和三个 double 输出逐位相同（含 36,125 overflow，39,514 nonfinite）。9 组交错中位数，4维候选/原版首轮 0.585，次轮 0.603；3至256维标量均有局部收益。1维约1.002/1.068，未判定改善。直接编译完整 TU 目前缺 Bazel 应生成的 rust/logger.h，追踪并继续检查。",
+   "seq": 17,
+   "record_id": "M018",
+   "recipient": "user"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "核查包已写入 `work/ai_worker_evidence.json`、`work/ai_wakeup_probe.py`。这是正式比赛 checkout 未提交改动，仅两个内核源文件，未修改官方夹具。真实异步、同步提交路径引用已摘录；POSIX.1-2024：https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_broadcast.html（200，broadcast 只对当前已等待线程生效），原 worker guard 与 pthread 实现已核查。",
+   "seq": 18,
+   "record_id": "M019",
+   "recipient": "user"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "CSV 这边先验证一个容易漏掉的边界。即使要求所有列保留为文本，首行自动识别仍要能把 `00042,001.50` 当作数据，导入后也要保留前导零。我会同时测普通类型推断，防止这次改动影响数值列。",
+   "seq": 19,
+   "record_id": "M020",
+   "recipient": "public_status"
+  },
+  {
+   "unit": "E2E",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "官方 8 个门槛没有明确覆盖进程重启恢复和模型乱序写回，请核对现有 ai_function / ai_column 套件有无现成用例或给我可运行的独立组合（接真实 seekdb 与可阻塞 mock），至少旧请求晚返回、删除/重插和重启后待派生任务恢复要有验证。正在构建内核，稍后我负责数据库层执行。",
+   "seq": 20,
+   "record_id": "M021",
+   "recipient": "user"
+  },
+  {
+   "unit": "E2E",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "请继续负责数据库端到端补充：审阅官方已有 ai_function/ai_column suite 是否有可用流程，若无，请在 Windows work/ 写真实 seekdb PyMySQL + 可阻塞 Mock 的独立可运行黑盒集成测试，用来验证旧请求晚返回、删除/重插、进程重启后待派生任务恢复。不要向产品夹具写代码，独立工作脚本留于 work/。给 root 可运行启动约定及测试真实边界；先试可无内核运行的 py_compile 或 mock 单测，将缺真实数据库如实标注。",
+   "seq": 21,
+   "record_id": "M022",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "CSV 已改在 ob_file_scan_utils.cpp，并扩充 file_sql_basic.test/.result。独立 probe 实取 C++ infer_csv_schema 和 get_next_csv_row，比对 Python oracle：有/无表头和混合类型三组、前导零/标记字面量/空/嵌入 NUL/缺列等均一致；70,000 行×8 列 ALL_VARCHAR 阶段两批交错中位数 233.2845→197.102 ms、249.5895→200.0255 ms。此为 schema 推导及扫描局部，不是数据库 QPS。请真机运行时另跑 `file_sql.file_sql_basic`。",
+   "seq": 22,
+   "record_id": "M023",
+   "recipient": "root"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "已完成，生产代码仅 src/data_plane/api/data_plane/vector/ob_vector_cosine_distance.h 16行。额外抽取实际 float cosine_distance_func 和路由/内核、固定 AVX2，17,000/17,000 原/新输出与返回码逐位一致；15,300 组额外核对独立公式或零范数状态，含2,590次零范数、1,100次 overflow。work/search_worker_evidence.json 留有完整可复验命令、stdout、噪声/限制和三个探针脚本的 SHA256；第三次4维计时配对比0.654，勿当QPS。源码未提交，留给主协调的同版提交。",
+   "seq": 23,
+   "record_id": "M024",
+   "recipient": "user"
+  },
+  {
+   "unit": "E2E",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "官方 ai_function/t/ai_column_worker.test 含慢旧值与 DDL 并发并有可控 mock，但慢旧值用固定 sleep，未包含删除重插与进程重启。独立测试将使用 2 个真实 worker、带阻塞与观测点的 embedding HTTP mock、自建临时实例和两个被阻塞的任务，观察第三项 PENDING 后仅终止自启的子进程，再从同一数据目录启动。测试可选择分别执行 stale 或 restart。",
+   "seq": 24,
+   "record_id": "M025",
+   "recipient": "user"
+  },
+  {
+   "unit": "TRACE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "如果你希望材料包含截图要求的“学生本人复盘”，可以用自己的话写一句判断：4 个 worker 同时完成空扫描后收到一次广播，旧版有 3 个进入超时，新版为 0 个。你认为这能证明什么，还需要哪项数据库实测？我会按原文收录，并继续跑集成测试。",
+   "seq": 25,
+   "record_id": "M026",
+   "recipient": "参赛者"
+  },
+  {
+   "unit": "TRACE",
+   "role": "student",
+   "source": "student_post_result_original",
+   "speaker": "参赛者",
+   "content": "如果两版的同步条件一致，且结果按同一口径统计，这次对照能证明：旧版在这个场景下可以出现超时，新版在这一次运行中有 0 个 worker 超时。 这支持“新版修复了该问题”的判断，但单次运行还不足以证明所有并发时序下都不会超时。4 个 worker 共享一次广播，也不能把它们当作 4 次独立试验。\n如果要进一步断言“旧版漏唤醒了 3 个 worker”，还需要看等待和唤醒记录。空扫描完成不等于已经开始等待，最终超时也不等于从未被唤醒。 最有区分力的证据是每个 worker 登记等待、广播发生、被唤醒和重新检查条件的先后顺序。",
+   "seq": 26,
+   "record_id": "M027",
+   "utc": "2026-12-05T03:18:30.780Z"
+  },
+  {
+   "unit": "TRACE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "人类已给出实测后判断，核心要求是『最有区分力的证据是每个 worker 登记等待、广播发生、被唤醒和重新检查条件的先后顺序。』请异步队友对原并发 probe 补每线程有序跟踪（序号/worker id/scan empty/broadcast/begin conditional wait/return timeout or signal/rescan），保留同步控制，成对重复同样时序，另测已登记等待再广播。结论须区分广播前尚未等待和真实 cond 等待。不挤占 E2E 资源。",
+   "seq": 27,
+   "record_id": "M028",
+   "recipient": "user"
+  },
+  {
+   "unit": "TRACE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "你现在负责协助异步队友补充分线程追踪，以便其专心真实 DB E2E。请使用 work/ai_wakeup_probe.py 为基础，另存新探针到 work/ai_wakeup_trace.py（不要改原脚本），把人类指定证据做全：『每个 worker 登记等待、广播发生、被唤醒和重新检查条件的先后顺序』。包含单调序号、worker id、scan empty、broadcast、begin conditional wait、return timeout or signal、rescan；对两种模式（所有空扫后尚未登记等待即广播、均登记后再广播）每种每版固定时序配对至少两次，不使用 hang / sleep 假装同步。重点区分假超时/真实等待，不人为改变关键锁的顺序，锁与日志同序；保存原始 trace JSON 和摘要到 work/ai_trace_evidence.json，向我汇报。",
+   "seq": 28,
+   "record_id": "M029",
+   "recipient": "research"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "最终复核将两个探针固定对比上游 SHA 并支持显式 repo 参数；原探针使用了仅作符号区分的错误哨兵，已换成 ob_errno.h 实际值 -5093/-4152 重跑。仍为 99,000/99,000 与 17,000/17,000，最新一轮 4维 11.144/6.552 ns、配对比0.609。新旧运行都保存在 search_worker_evidence.json。",
+   "seq": 29,
+   "record_id": "M030",
+   "recipient": "user"
+  },
+  {
+   "unit": "E2E",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "可独立运行的黑盒脚本、实测记录已写入 `work/ai_lifecycle_sql.py` / `work/ai_lifecycle_evidence.json`。启动命令（从 Windows 本任务目录）：`wsl -d Ubuntu -- env PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 work/ai_lifecycle_sql.py --case all --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb`，单独可用 `--case stale` 或 `--case restart`。默认 29891、自建临时数据目录及随机 Mock 端口，设置 2 个 worker；补测持久化在生产 300s lease 后回收 2 个被中断任务，最多等 440s。py_compile=0，HTTP 真并发 mock 测试=0，输出 `PASS mock concurrent hold, current-first HTTP reply, release and vector payload`；当前 binary 路径不存在，全链在入口失败，未把 SQL 或重启列为通过。",
+   "seq": 30,
+   "record_id": "M031",
+   "recipient": "user"
+  },
+  {
+   "unit": "TRACE",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "新增 work/ai_wakeup_trace.py，原探针未改；work/ai_trace_evidence.json 含 8 场执行的 148 条逐线程 JSON 事件、序号、单调微秒、worker、谓词状态/广播 epoch/真实等待时长。命令 wsl -d Ubuntu -- python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json 退出0。早广播两轮基线均 1 跳过、3 真超时（6次等待300165–300642μs，广播代不变）；修改版均4跳过、0等待；晚广播两轮两版均4真实通知返回（epoch 0→1）、0超时。各轮4/4复查到工作。条件互斥量内记录 begin/broadcast/return/check，真正 wait_until 原子登记释放锁；无 sleep 构造竞争。探针非数据库E2E。",
+   "seq": 31,
+   "record_id": "M032",
+   "recipient": "user"
+  },
+  {
+   "unit": "FINALREVIEW",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "主机的建库和数据驱动我会继续值守。请做一轮最终独立 diff review，尤其是 CSV 混合 VARCHAR 字段按原始字节输出、浮点异常重放和探针 stub 边界。汇集最终版本记录后报告，若确认无需改动可结束，留由我执行真机门槛和续修。",
+   "seq": 32,
+   "record_id": "M033",
+   "recipient": "user"
+  },
+  {
+   "unit": "FINALREVIEW",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "最终审阅发现补测需要处理：用仓库自带 clang 17.0.6、`-O2 -mfma -mavx2 -std=gnu++20`（常规收缩设置）重跑原浮点探针，在 dimension=3 case=1386 出现返回码均为 -5093、三个部分和有位差。此前显式 `-ffp-contract=off` 的 99,000 条仍有效。正在确认是 NaN 符号位还是具有用户影响的输出；在结论前不要提交。",
+   "seq": 33,
+   "record_id": "M034",
+   "recipient": "root"
+  },
+  {
+   "unit": "FINALREVIEW",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "差异已定位为 NaN 的表示。内置 Clang 17、默认收缩和 -mfma 下，99,000 组标量的返回码一致、非 NaN 输出逐位一致，其中 96 组仅内部 NaN 表示不同（81 组返回成功）。随后对 54,000 组 NaN/±Inf/±0/大数通过真实 AVX2 路由函数查最终距离及返回码，54,000/54,000 逐位一致。标准 17,000 路由集也逐位一致。建议保留源码；反例应保存在报告，限制『标量逐位一致』只适用于原关收缩实验。不声明所有内部 NaN 位在不同编译选项下一致。新复核脚本 work/cosine_release_review.py，可与 cosine_probe.cpp/cosine_route.py 一起复现。",
+   "seq": 34,
+   "record_id": "M035",
+   "recipient": "root"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "官方门槛发现真实缺陷。首例 ai_dependency_rollback embeddings_ready=1，noop_preserves_vectors 期 1 实 NULL；noop_no_tasks 期 1 实 0，随后 rollback 及单依赖检查也失败。日志 work/runs/gate-20261205T032906Z.log，当前代码 commit 3428de6（你原来的三点），仓库 /tmp/seekdb-2026-final-c41d1c5。请恢复开发主 agent 指挥异步队友，按用户四阶段流程修复 no-op 及真正变化的列依赖，核对 DML 语义并查来源。请勿动官方用例或驱动；官方实例端口 2881 正在自动跑，勿干扰。可自建隔离实例，但先看内存，不足时我代跑。每次继续增补证据与真实交互。",
+   "seq": 35,
+   "record_id": "M036",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "真实门槛 ai_dependency_rollback 对 no-op UPDATE 返回 NULL 且新增任务，日志 work/runs/gate-20261205T032906Z.log。请作为异步内核实现者立即 review DML 新旧行比较与依赖映射，online search SQL no-op / MySQL 官方参考，告诉我定位与修改策略后实施并留下 work/noop_evidence.json。不要动门槛文件或驱动，不要触碰运行中的 2881，实际 SQL 由 root 在补丁构建后执行。",
+   "seq": 36,
+   "record_id": "M037",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "第二个独立官方缺陷 file_import_formats 在 COPY (SELECT ... UNION ALL ...) 导出后通过 read_csv 导入报 4070 Invalid data（原用例第18行，已两次）。请协调 research 或你负责文件方向立刻排查 COPY UNION ALL 列头等，保留旧版失败/新方案，正在线程注册+旧写回尚由我跑。可读取 build/mm-gate-instance/data_for_mysqltest_multimodal_search/docs.csv；若被重建删掉，build/mm-gate-results/failures 仍有诊断。",
+   "seq": 37,
+   "record_id": "M038",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "定位到双重误判：resolver 以“出现在 SET 中”为候选并给四列预填 NULL/PENDING，prepare_ai_column_row 和 process_ai_column_row_impl 又都以候选 AI 列是否赋值决定清空/排队。计划把四个隐含赋值初始化为各自旧行值的独立 wrapper，执行期比较本行依赖和行键真正的 old/new 值（含 LOB、NULL），仅变更时覆写；维护队列按该派生列的请求令牌是否从旧行改变来处理，避免两次决策不一致。保留 DDL backfill 强制重新派生。MySQL 8.4 官方 Oracle 镜像 HTTP 200 直接说明相同值不更新。",
+   "seq": 38,
+   "record_id": "M039",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "同意；在 BEFORE trigger 可能改依赖、batch/full_row 恢复和 upsert 等通常入口上检查顺序与可见值。预填旧值时保证 new expr 不与 old expr 同址，否则实际更新可能把旧请求 ID 一起覆写。先给我编译就绪时间。",
+   "seq": 39,
+   "record_id": "M040",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "请唯一负责 typed_embedding_input 第 16 行 AI_EMBED(model,NULL) 5083 及全用例，包括 typed JSON、缺失与 batch、模型 HTTP payload、异步列与 revision。你现在是此功能负责人，review 官方用例/内核和在线相关依据，先说明方案后实现，保留已有字符串路径，禁改官方夹具驱动。证据存 work/typed_evidence.json。官方 2881 请勿碰。修改就绪即通知 root 发起构建。",
+   "seq": 40,
+   "record_id": "M041",
+   "recipient": "research"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "我负责 COPY，research 唯一负责 typed，evidence 负责 no-op。COPY 现在定位到两个 set resolution 路径中，resolve_copy_outfile 在调用 gen_set_target_list / create_values_table_query 前遍历空的 select item，导致只有空表头。考虑统一在字段列表完成后生成 COPY header（普通 UNION 与 VALUES 改写两条路径均覆盖），不移动一般 INTO 处理以免改变原有子查询冲突校验。",
+   "seq": 41,
+   "record_id": "M042",
+   "recipient": "root"
+  },
+  {
+   "unit": "JSONL",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "另一个确定缺口：json_node_to_value 的 J_ARRAY/J_OBJECT 分支直接 OB_NOT_SUPPORTED，因此官方 docs.jsonl 的 tags/allowed_principals/attrs 即使只投影 id,title 仍会在推断时报错；性能数据同样依赖数组。请你安排我负责这个单点（或确认你/你队友已经在做），互不冲突。我先做独立基线和在线语义核对。",
+   "seq": 42,
+   "record_id": "M043",
+   "recipient": "user"
+  },
+  {
+   "unit": "JSONL",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "是，请你负责 JSONL 容器单点，和我改的 SELECT resolver 文件不冲突。AI 双阶段修复已就绪，可先发起增量编译，COPY resolver 几分钟内就绪。",
+   "seq": 43,
+   "record_id": "M044",
+   "recipient": "root"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "复核 upstream 赛题 mysqltest（GitHub API 200, f44c476a）及 SQL/provider：字面 NULL 和 JSON 均被类型推导拒绝；三种 provider 的共用转换器只 append_string。方案：SQL NULL 短路；真正 SQL JSON 走同一标量/批量验证器，缺失、空、JSON null -> SQL NULL且无 HTTP；保留 text/image_uri 对象及附加 revision 原始二进制，组装请求时 append 原对象，普通字符串继续 append_string；剔除缺失行保持结果到 row 映射。异步 SQL 计算共用表达式，改后用官方10条 assertions实际验证。",
+   "seq": 44,
+   "record_id": "M045",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "可立即开始编译。两个文件已写入 `src/sql/engine/dml/ob_dml_service.cpp`、`src/sql/resolver/dml/ob_del_upd_resolver.cpp`。prepare 移到 BEFORE ROW trigger 执行后，四列隐式赋值一律套不同源列的 wrapper，避免 old/new 同址；enqueue 比较恢复后的 request_id。正在做 diff 静态检查及 upsert 路径复核。",
+   "seq": 45,
+   "record_id": "M046",
+   "recipient": "user"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "COPY 改前已在隔离 29945 实测拿到字节，两条 UNION（扫描表及纯常量）均以 0a 开头，Python csv 第一行是 []，随后 read_csv 均 4070；普通 SELECT 和 HEADER FALSE 均通过，2/4。work/copy_before.log。待新内核我用相同四例复跑。",
+   "seq": 46,
+   "record_id": "M047",
+   "recipient": "root"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "看到 lifecycle 真实运行日志已验证旧结果晚返、同主键删除重插、同数据目录重启后的 PENDING 行；最终两个旧租约待 300s 到期。no-op 验证可补充跨行：同一 UPDATE 对不同主键分别 SET 源列为已存在值和新值，期望只有实际变化行失效并生成 1 项任务。",
+   "seq": 47,
+   "record_id": "M048",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "root 指示在 fix1 成功后你负责新实例端口 29946，运行原官方 ai_dependency_rollback mysqltest 单例（路径避免 mm-gate），再加你建议的“多行中一行变更、一行同值”和 upsert/NULL 反例验证。官方 AI mock 19129 由其 gate 也会用，先与 root 通知确定无冲突；若不能分开则自己用独立动态 Mock 和小用例，不占用端口 19129。勿碰 2881/29891/29945。编译日志 /tmp/seekdb-final-fix1.log，成功后测试并补记 work/noop_evidence.json。请对照结果修复任何真实回归。",
+   "seq": 48,
+   "record_id": "M049",
+   "recipient": "evidence"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "COPY 在新内核独立进程 PID 21955/29945 重跑 4/4。两类 UNION 均实际写出 226964222c227469746c65220a（\"id\",\"title\" 换行），与 Python csv 独立解码和 seekdb 重读一致，包含汉字、实际双引号及字段中换行，HEADER FALSE 控制一致。work/copy_after.log，测试实例已退出。",
+   "seq": 49,
+   "record_id": "M050",
+   "recipient": "root"
+  },
+  {
+   "unit": "JSONL",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "JSONL 新版独立实例通过：原 id,title 投影两行与 Python 对照一致，含 tags/ACL/attrs 的完整投影相同；额外 5 行比对空数组、空对象、null、缺字段以及含 NUL/换行/引号/反斜杠/中文的嵌套对象，均通过。对应 before/after 保存 work/jsonl-{before,after}.log。",
+   "seq": 50,
+   "record_id": "M051",
+   "recipient": "user"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "本轮 ai_dependency_rollback 已通过。file_import_formats 的全部 SQL 输出也正确，但 mysqltest 自身的 --remove_file 拒绝清理，因运行器缺少 MYSQLTEST_VARDIR / MYSQL_TMP_DIR。将用限定为本次临时实例的 MYSQLTEST_VARDIR 环境变量重跑官方原测试；不更改官方用例、期望或评分代码。请纳入记录。",
+   "seq": 51,
+   "record_id": "M052",
+   "recipient": "user"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "新 gate 已到 typed 第30行 CREATE TABLE，被 1235（此前6项标量+batch成功），请重点核查 ob_ai_column_resolver.cpp allowlist JSON_OBJECT / NULLIF 及依赖递归收集，继续修复 1235。",
+   "seq": 52,
+   "record_id": "M053",
+   "recipient": "research"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "root",
+   "content": "typed 第一阶段已修复标量、批量与发包验证，官方继续到第30行 CREATE TABLE AI_EMBED(...JSON_OBJECT(...,NULLIF(...),image_revision...),4) 返回 1235。请 research 负责 DDL 表达式限制，顺便覆盖性能夹具中的 NULLIF(CONCAT(COALESCE(..)))，按表达式真实依赖检查，随后重跑。",
+   "seq": 53,
+   "record_id": "M054",
+   "recipient": "user"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "请一并覆盖固定性能数据 SQL 内 text_vec AI_EMBED(..., NULLIF(CONCAT(COALESCE(..))) 及空文本路径，查明需要开放的纯确定性表达式子树，并通过实际黑盒验证依赖包含所有来源列。",
+   "seq": 54,
+   "record_id": "M055",
+   "recipient": "research"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "修正 NULLIF 两种节点形式（确认 JSON_OBJECT / COALESCE / CONCAT 已在准入中），现等待新构建；将追加与基准同形式的 text_vec 及所有来源字段的实际更新/回滚测试。",
+   "seq": 55,
+   "record_id": "M056",
+   "recipient": "user"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "evidence",
+   "content": "真实自编译 fix1、私有端口 29946 定向验证完成，DB 测试总退出 0。官方 ai_dependency_rollback 仅临时副本的 mock 19129→43827，未改 expected，mysqltest 退出 0。独立 SQL 三类均通过：同一 UPDATE 仅变化行 pending=1 且 rollback 恢复；UPSERT 同值 0 项、更改 1 项；nonnull→NULL 生成 token、NULL→NULL 保留、NULL→nonnull 替换，回滚恢复旧向量。日志 `work/runs/noop-fix1-r2.log`，将补记首次因缺 libaio 未启动的失败记录。",
+   "seq": 56,
+   "record_id": "M057",
+   "recipient": "user"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "research",
+   "content": "fix3 在隔离真实 seekdb:29893 上通过 typed_embedding_input 全部10项期望，Mock 19389 收到 2 次实际 HTTP（批 [text对象,image_uri对象] 含 image_revision:7；异步单图）。额外5条SQL边界、四来源逐项独立更新及回滚、整行空输入均通过：title/description 各仅 text_vec 失效；image_uri/image_revision 各仅 image_vec 失效；每次 ROLLBACK 恢复两列。空行任务排空、两向量 NULL、HTTP 增量 0。work/typed_evidence.json 保存实测；work/typed_attempt_ddl.json 保存首轮 1235。",
+   "seq": 57,
+   "record_id": "M058",
+   "recipient": "user"
+  },
+  {
+   "unit": "PERF_INPUT",
+   "role": "agent",
+   "source": "agent_original",
+   "speaker": "user",
+   "content": "我独立验证性能输入校验错误：3 个 CSV 经 `csv.reader(StringIO(original, newline=''))` 后用默认 `csv.writer(StringIO(newline='')).writerows(rows)` 仅按 CSV 记录补 CRLF（保留引号内 LF），其 SHA-256 对三者全部与官方 manifest 完全一致。不要直接替换所有 LF。可在临时数据副本或仅该次本地测试的工作树物化这三份获原始哈希的文件后跑正式未改驱动，提交保持上游夹具。typed 附加10个期望+5边界+4依赖+空文档0HTTP通过。",
+   "seq": 58,
+   "record_id": "M059",
+   "recipient": "root"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "infer_csv_schema calls parse_csv_value and overwrites the inferred type twice for all_varchar. get_next_csv_row parses typed values even if the target column's schema is VARCHAR.",
+   "seq": 59,
+   "record_id": "M060",
+   "phase": "current_code_review"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "all_varchar Skip type detection and assume all columns are of type VARCHAR . This option is only supported by the read_csv function. BOOL false",
+   "seq": 60,
+   "record_id": "M061",
+   "phase": "online_search"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "Keep the baseline auto-header classifier. Preserve quoted/unquoted NULL-marker distinction and raw bytes. Skip conversion attempts only for non-NULL values in all_varchar inference or a known VARCHAR scan target.",
+   "seq": 61,
+   "record_id": "M062",
+   "phase": "decision"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "parse_csv_value accepts a text_only argument after checking the NULL marker. The first record's automatic header detection uses the default classifier. In scan, the argument is true when all_varchar or the inferred target is VARCHAR.",
+   "seq": 62,
+   "record_id": "M063",
+   "phase": "implementation"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "During review of the added file_sql regression, corrected COPY from FORMAT CSV to FORMAT CSV, HEADER FALSE to ensure the numeric first row is data.",
+   "seq": 63,
+   "record_id": "M064",
+   "phase": "test_design_correction"
+  },
+  {
+   "unit": "CSV",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "70,000 rows × 8 columns with fixed business-like values; local time spans CSV inference, read and digest. Three correctness datasets use Python-generated null/type/byte digests. Time does not establish database QPS. DATE validators are stubbed only in harness; tested date-shaped strings are VARCHAR. Added file_sql_basic SQL regression needs full instance.",
+   "seq": 64,
+   "record_id": "M065",
+   "phase": "scope"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "读 ObAiService::wakeup、wait_for_work_、run1 和 SQL 提交路径。所有 worker 共享 wakeup_pending_，每个进入 wait_for_work_ 的线程都会在持锁状态清除此标志。如果一批并发空扫描早于提交，而所有扫描线程都在广播之后才准备睡眠，首个线程会消费通知，剩余线程将按旧扫描结果休眠直至下次通知或恢复扫描。worker 数量配置允许 1–64，生产恢复扫描周期是 60s。",
+   "seq": 65,
+   "record_id": "M066",
+   "phase": "code_review"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "修复扫描与进入等待间的广播：将共享 bool 换成受原 cond 互斥保护的代数，线程私有变量储存上一次进入等待时看见的代数。每个 worker 至少再探测一次；不增加每次成功任务的锁开销。空队列、未来任务、已阻塞 worker 的唤醒与 stop 的检查照旧。",
+   "seq": 66,
+   "record_id": "M067",
+   "phase": "proposal"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "在 4 个 worker 均结束空扫描、还没有进入条件等待时广播一次。旧版只有 1 个 worker 在没有恢复超时的情况下再次扫描，预计 3 个超时；修改后预计 0 个超时。对照另测单线程、广播发生在进入等待后、空闲和停止。",
+   "seq": 67,
+   "record_id": "M068",
+   "phase": "prediction"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "wakeup() 持锁递增 uint64_t wakeup_generation_ 并广播。run1() 每个线程保存独立 seen_generation，wait_for_work_ 仅在相等且未停止时休眠，在返回前读取代数。",
+   "seq": 68,
+   "record_id": "M069",
+   "phase": "implementation"
+  },
+  {
+   "unit": "WAKE",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "4 线程扫描窗口下，旧版 3 次超时、修改后 0 次；8 个时序条件全部符合预期。空闲对照仍超时，停止均无二次扫描。本探针在 g++ 13.3 上编译并执行生产 run1/wakeup/wait_for_work_ 方法原文，用标准条件变量与受控空扫描替代数据库 SQL 和实际 ObThreadCond，恢复等待缩短为 120ms。没有测量数据库端到端延迟、QPS 或真实 60 秒超时；不能据此推算整场得分。",
+   "seq": 69,
+   "record_id": "M070",
+   "phase": "reflection"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "Review cos SQL routing, then measure a deferred overflow check for ordinary floats; replay original scalar scan for nonfinite sums to retain exact first-error partial output.",
+   "seq": 70,
+   "record_id": "M071",
+   "phase": "proposal"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "HEAD vs HEAD calibration n=4: 7.821 / 7.809 ns; paired ratio 1.000; 99000/99000 equivalence.",
+   "seq": 71,
+   "record_id": "M072",
+   "phase": "baseline"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "First candidate trial n=4 7.803/4.669ns paired ratio .585; second trial 9.885/5.693ns ratio .603. n=1 did not show consistent improvement. Long dimensions in scalar loop are microbenchmarks, not full x86 dispatch timings.",
+   "seq": 72,
+   "record_id": "M073",
+   "phase": "precommit_observation"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "A direct full-TU clang++ -fsyntax-only src/storage/vector_type/ob_vector_cosine_distance.cpp with source include roots failed for missing generated rust/logger.h. Isolated harnesses use logging/CPU selector stubs. No mysqltest or end-to-end speed score is inferred from these harnesses.",
+   "seq": 73,
+   "record_id": "M074",
+   "phase": "failure"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "src/sql/engine/expr/ob_expr_vector.cpp::calc_cosine_distance -> calc_distance -> DisFunc<float>::distance_funcs, src/storage/vector_type/ob_vector_cosine_distance.cpp::cosine_similarity_func -> architecture-specific kernel. At length <= 4 all current x86 dispatchers invoke cosine_calculate_normal. The benchmark adapter issues cosine_distance and requires a 4-dimensional Mock provider. C++ float scalar/tail; no Rust modifications; x86 SIMD wide-lane arithmetic unchanged.",
+   "seq": 74,
+   "record_id": "M075",
+   "phase": "current_code_review"
+  },
+  {
+   "unit": "COS",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "Portable replay updated to use immutable upstream SHA and optional repo argument. Replaced basic-isolation harness error sentinels with actual src/oblib/lib/ob_errno.h constants OB_NUMERIC_OVERFLOW=-5093 and OB_ERR_NULL_VALUE=-4152, then reran both probes.",
+   "seq": 75,
+   "record_id": "M076",
+   "phase": "correction"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "If the missing projection is the cause, the two UNION exports start with an empty line while an ordinary SELECT exports two quoted names, and explicitly headerless output begins with row 1.",
+   "seq": 76,
+   "record_id": "M077",
+   "phase": "prediction"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "Collect aliases exactly once at the end of query resolution when COPY has requested a header. Preserve early INTO resolution for set child validation and all non-COPY forms.",
+   "seq": 77,
+   "record_id": "M078",
+   "phase": "change"
+  },
+  {
+   "unit": "COPY",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "user",
+   "content": "Fresh isolated real databases, port 29945. Single projection, set query over two table scans, set over literals, and headerless single selection. Two sets failed before, all four passed after. Actual CSV bytes, independent Python csv.decode and SQL reimport results agree.",
+   "seq": 78,
+   "record_id": "M079",
+   "phase": "scope"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "Both prepare and queue-maintenance inferred changes from the column assignment list. Resolver injected NULL, pending state and default version even for equal inputs. Once the no-op commit queued two requests, later assertions in the same mysqltest were contaminated.",
+   "seq": 79,
+   "record_id": "M080",
+   "phase": "initial_assessment"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "SET text_source=text_source,image_source=image_source preserves both ready values, enqueues 0. SET text_source=text_source,image_source=new invalidates only image and temporarily enqueues 1; rollback restores both.",
+   "seq": 80,
+   "record_id": "M081",
+   "phase": "prediction"
+  },
+  {
+   "unit": "NOOP",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "evidence",
+   "content": "resolve implicit AI updates as current-column values in individually writable wrappers\non UPDATE inspect rowkey and AI dependency datums after before-row triggers, using binary, NULL-aware, or LOB-specific comparison; forced DDL backfill still invalidates\nenqueue only when the respective persisted request token changes (batch restores full row and single row uses old/new projection)",
+   "seq": 81,
+   "record_id": "M082",
+   "phase": "changes"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "Upstream typed_embedding_input (sha f44c476aca4d7bfd8388b8e6eab81415ae254365, GitHub contents HTTP 200). SQL type gate rejects ObNullType and ObJsonType; provider previously serializes every element as a string. Tests require actual typed JSON including image_revision and missing inputs without HTTP.",
+   "seq": 82,
+   "record_id": "M083",
+   "phase": "current_code_review"
+  },
+  {
+   "unit": "TYPED",
+   "role": "agent",
+   "source": "agent_record_summary",
+   "speaker": "research",
+   "content": "Allow NULL and SQL JSON, share validation across scalar/batch, preserve binary JSON objects through request assembly, filter missing values before HTTP and retain the row mapping.",
+   "seq": 83,
+   "record_id": "M084",
+   "phase": "implementation"
+  },
+  {
+   "unit": "WAKE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "outs=0 PASS\nworkers=1 event=waiting-broadcast wait_calls=1 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=idle wait_calls=1 timed_out=1 second_scans=1 expected_timeouts=1 PASS\nworkers=1 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\nworkers=4 event=scan-broadcast wait_calls=3 timed_out=3 second_scans=4 expected_timeouts=0 FAIL\nworkers=4 event=waiting-broadcast wait_calls=4 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=idle wait_calls=4 timed_out=4 second_scans=4 expected_timeouts=4 PASS\nworkers=4 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\n",
+   "seq": 84,
+   "record_id": "M085",
+   "experiment_id": "X008",
+   "phase": "baseline"
+  },
+  {
+   "unit": "WAKE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "outs=0 PASS\nworkers=1 event=waiting-broadcast wait_calls=1 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=idle wait_calls=1 timed_out=1 second_scans=1 expected_timeouts=1 PASS\nworkers=1 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\nworkers=4 event=scan-broadcast wait_calls=0 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=waiting-broadcast wait_calls=4 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=idle wait_calls=4 timed_out=4 second_scans=4 expected_timeouts=4 PASS\nworkers=4 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\n",
+   "seq": 85,
+   "record_id": "M086",
+   "experiment_id": "X009",
+   "phase": "replication"
+  },
+  {
+   "unit": "COS",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "quivalence=99000/99000 overflow=36125 nonfinite=39514\nn=1 median_ns baseline=4.152 candidate=4.696 paired_ratio=0.981 range=0.666..1.678\nn=3 median_ns baseline=8.294 candidate=5.466 paired_ratio=0.687 range=0.510..1.052\nn=4 median_ns baseline=11.144 candidate=6.552 paired_ratio=0.609 range=0.575..0.900\nn=7 median_ns baseline=17.711 candidate=8.849 paired_ratio=0.505 range=0.486..0.530\nn=16 median_ns baseline=35.095 candidate=16.056 paired_ratio=0.459 range=0.450..0.465\nn=64 median_ns baseline=173.546 candidate=67.152 paired_ratio=0.391 range=0.345..0.425\nn=256 median_ns baseline=684.505 candidate=249.849 paired_ratio=0.369 range=0.268..0.402\n",
+   "seq": 86,
+   "record_id": "M087",
+   "experiment_id": "X016",
+   "phase": "probe"
+  },
+  {
+   "unit": "COS",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "float AVX2 dispatch distance equivalence=17000/17000; finite oracle or SQL-null status checked=15300; zero norms=2590; overflow=1100\n",
+   "seq": 87,
+   "record_id": "M088",
+   "experiment_id": "X017",
+   "phase": "probe"
+  },
+  {
+   "unit": "BENCH",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "ValueError: input checksum/path mismatch: append-0-7.csv\nBenchmark exit 1; results in /tmp/mm-stack-oc93c2yy/benchmark",
+   "seq": 88,
+   "record_id": "M089",
+   "experiment_id": "X042",
+   "phase": "bench"
+  },
+  {
+   "unit": "BENCH",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "0.05699020480854853, \"resource_peaks\": {\"rss_bytes\": 385261568, \"backlog\": 0, \"oldest_task_age_seconds\": 0}, \"reasons\": []}, \"update\": {\"passed\": true, \"rounds_completed\": 1, \"query_qps\": 50.1, \"p99_ms\": 1132.1347759999298, \"ready_p99_ms\": 809.9186569997983, \"score\": 50.1, \"query_error_rate\": 0.0, \"unfinished_query_rate\": 0.0600375234521576, \"resource_peaks\": {\"rss_bytes\": 404336640, \"backlog\": 2, \"oldest_task_age_seconds\": 0.0403}, \"reasons\": []}}, \"performance_passed\": true, \"contest_passed\": false, \"note\": \"Performance rank is static QPS + update QPS after both scenarios pass.\"}\nBenchmark exit 0; results in /tmp/mm-stack-pw7yvuro/benchmark",
+   "seq": 89,
+   "record_id": "M090",
+   "experiment_id": "X043",
+   "phase": "bench"
+  },
+  {
+   "unit": "E2E",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "[       OK ] ai_function.ai_column_worker (5.416s)\n[       OK ] file_sql.file_sql_basic (0.072s)\nslice 0 finished: cases=2, failed=0, success=True",
+   "seq": 90,
+   "record_id": "M091",
+   "experiment_id": "X045",
+   "phase": "extra"
+  },
+  {
+   "unit": "E2E",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has not reached HTTP\nPASS restart: previously pending vector 67 materialized without another user write\nPASS lease recovery: two formerly in-flight vectors visible, queue count=0",
+   "seq": 91,
+   "record_id": "M092",
+   "experiment_id": "X051",
+   "phase": "lifecycle"
+  },
+  {
+   "unit": "E2E",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has not reached HTTP\nPASS restart: previously pending vector 67 materialized without another user write\nPASS lease recovery: two formerly in-flight vectors visible, queue count=0",
+   "seq": 92,
+   "record_id": "M093",
+   "experiment_id": "X052",
+   "phase": "lifecycle"
+  },
+  {
+   "unit": "GATE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "slice 0 finished: cases=8, failed=0, success=False",
+   "seq": 93,
+   "record_id": "M094",
+   "experiment_id": "X046",
+   "phase": "gate"
+  },
+  {
+   "unit": "GATE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "led: 4070: Invalid data\n[  FAILED  ] multimodal_search.file_import_formats (0.088s, exit=1)\n[       OK ] multimodal_search.filter_boundaries (0.118s)\n[       OK ] multimodal_search.rrf_reference (0.058s)\n[2026-12-05 11:31:47] mysqltest: At line 16: query 'SELECT AI_EMBED('mm_typed_embed',NULL) IS NULL AS sql_null' failed: 5083: Invalid data type for the operation\n[  FAILED  ] multimodal_search.typed_embedding_input (0.135s, exit=1)\n[       OK ] multimodal_search.vector_ann (1.674s)\n[       OK ] multimodal_search.vector_routes (0.045s)\n[       OK ] multimodal_search.vector_transaction (0.045s)\nslice 0 finished: cases=8, failed=3, success=False",
+   "seq": 94,
+   "record_id": "M095",
+   "experiment_id": "X047",
+   "phase": "gate"
+  },
+  {
+   "unit": "GATE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "irectory of MYSQLTEST_VARDIR '(null)'or MYSQL_TMP_DIR '(null)'\n[  FAILED  ] multimodal_search.file_import_formats (0.175s, exit=1)\n[       OK ] multimodal_search.filter_boundaries (0.105s)\n[       OK ] multimodal_search.rrf_reference (0.050s)\n[2026-12-05 11:37:36] mysqltest: At line 30: query 'CREATE TABLE docs(id INT PRIMARY KEY,uri VARCHAR(100),revision BIGINT,\n[  FAILED  ] multimodal_search.typed_embedding_input (0.321s, exit=1)\n[       OK ] multimodal_search.vector_ann (1.370s)\n[       OK ] multimodal_search.vector_routes (0.043s)\n[       OK ] multimodal_search.vector_transaction (0.051s)\nslice 0 finished: cases=8, failed=2, success=False",
+   "seq": 95,
+   "record_id": "M096",
+   "experiment_id": "X048",
+   "phase": "gate"
+  },
+  {
+   "unit": "GATE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "[       OK ] multimodal_search.ai_dependency_rollback (0.554s)\n[       OK ] multimodal_search.file_import_formats (0.159s)\n[       OK ] multimodal_search.filter_boundaries (0.051s)\n[       OK ] multimodal_search.rrf_reference (0.040s)\n[       OK ] multimodal_search.typed_embedding_input (0.501s)\n[       OK ] multimodal_search.vector_ann (1.326s)\n[       OK ] multimodal_search.vector_routes (0.055s)\n[       OK ] multimodal_search.vector_transaction (0.066s)\nslice 0 finished: cases=8, failed=0, success=True",
+   "seq": 96,
+   "record_id": "M097",
+   "experiment_id": "X049",
+   "phase": "gate"
+  },
+  {
+   "unit": "GATE",
+   "role": "tool",
+   "source": "tool_output_excerpt",
+   "speaker": "运行器",
+   "content": "[       OK ] multimodal_search.ai_dependency_rollback (0.543s)\n[       OK ] multimodal_search.file_import_formats (0.155s)\n[       OK ] multimodal_search.filter_boundaries (0.048s)\n[       OK ] multimodal_search.rrf_reference (0.042s)\n[       OK ] multimodal_search.typed_embedding_input (0.492s)\n[       OK ] multimodal_search.vector_ann (1.105s)\n[       OK ] multimodal_search.vector_routes (0.041s)\n[       OK ] multimodal_search.vector_transaction (0.045s)\nslice 0 finished: cases=8, failed=0, success=True",
+   "seq": 97,
+   "record_id": "M098",
+   "experiment_id": "X050",
+   "phase": "gate"
+  }
+ ],
+ "experiments": [
+  {
+   "id": "X001",
+   "unit": "CSV",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "current_code_review",
+   "command": "git show c41d1c5005ab8df538765e1a5e477191ddf089e2:src/sql/engine/basic/ob_file_scan_utils.cpp",
+   "content": "infer_csv_schema calls parse_csv_value and overwrites the inferred type twice for all_varchar. get_next_csv_row parses typed values even if the target column's schema is VARCHAR.",
+   "executed": true
+  },
+  {
+   "id": "X002",
+   "unit": "CSV",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "curl.exe -sSL --max-time 20 https://duckdb.org/docs/2.0/data/csv/overview.html -o work/csv-reference.html",
+   "content": "all_varchar Skip type detection and assume all columns are of type VARCHAR . This option is only supported by the read_csv function. BOOL false",
+   "executed": true
+  },
+  {
+   "id": "X003",
+   "unit": "CSV",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "test_design_correction",
+   "command": "sed -n \"3098,3165p\" src/sql/resolver/dml/ob_select_resolver.cpp",
+   "content": "bool write_header = true;",
+   "executed": true
+  },
+  {
+   "id": "X004",
+   "unit": "CSV",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "validation",
+   "command": "python3 work/csv_probe.py /tmp/seekdb-2026-final-c41d1c5 --output work/csv_probe_result.json",
+   "content": "{\"base\":\"c41d1c5005ab8df538765e1a5e477191ddf089e2\",\"compiler\":\"g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\",\"correctness\":[{\"label\":\"no_header\",\"mode\":\"all\",\"expected\":[0,2,9710943895031263921],\"actual\":{\"before\":[0,2,9710943895031263921],\"after\":[0,2,9710943895031263921]}},{\"label\":\"header_all\",\"mode\":\"all\",\"expected\":[1,2,9710943895031263921],\"actual\":{\"before\":[1,2,9710943895031263921],\"after\":[1,2,9710943895031263921]}},{\"label\":\"mixed\",\"mode\":\"typed\",\"expected\":[1,3,344210687898373314],\"actual\":{\"before\":[1,3,344210687898373314],\"after\":[1,3,344210687898373314]}}],\"timings_us\":{\"before\":[256666,242653,213630,252803,246376,200259,299517,295803],\"after\":[198943,201108,180594,179106,180001,245196,201159,210681]},\"median_us\":{\"before\":249589.5,\"after\":200025.5},\"rows\":70000,\"columns\":8,\"timing_checksum\":975762482434045781,\"scope\":\"Extracted actual C++ infer_csv_schema, get_next_csv_row, read_csv_record, parse_csv_value, convert_value. SQL planner, server and full date conversion excluded. Harness stubs calendar validators; date-shaped data is tested as VARCHAR only. Elapsed time includes inference, scan and digest.\"}",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X005",
+   "unit": "CSV",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "validation",
+   "command": "git diff --check",
+   "content": "",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X006",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "code_review",
+   "command": "wsl -d Ubuntu -- bash -lc 'cd /tmp/seekdb-2026-final-c41d1c5 && sed -n \"210,361p;875,1068p;1080,1193p\" src/observer/omt/ob_ai_service.cpp && cat src/observer/omt/ob_ai_service.h'",
+   "content": "读 ObAiService::wakeup、wait_for_work_、run1 和 SQL 提交路径。所有 worker 共享 wakeup_pending_，每个进入 wait_for_work_ 的线程都会在持锁状态清除此标志。如果一批并发空扫描早于提交，而所有扫描线程都在广播之后才准备睡眠，首个线程会消费通知，剩余线程将按旧扫描结果休眠直至下次通知或恢复扫描。worker 数量配置允许 1–64，生产恢复扫描周期是 60s。",
+   "executed": true
+  },
+  {
+   "id": "X007",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "Invoke-WebRequest -Uri 'https://man7.org/linux/man-pages/man3/pthread_cond_wait.3p.html' -TimeoutSec 12",
+   "content": "HTTP 200。页面中提取 “this predicate, the predicate should be re-evaluated upon such” 及 “that is true if the thread should proceed. Spurious wakeups from”。",
+   "executed": true
+  },
+  {
+   "id": "X008",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "baseline",
+   "command": "wsl -d Ubuntu -- python3 work/ai_wakeup_probe.py /tmp/seekdb-2026-final-c41d1c5 HEAD",
+   "content": "workers=1 event=scan-broadcast wait_calls=0 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=waiting-broadcast wait_calls=1 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=idle wait_calls=1 timed_out=1 second_scans=1 expected_timeouts=1 PASS\nworkers=1 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\nworkers=4 event=scan-broadcast wait_calls=3 timed_out=3 second_scans=4 expected_timeouts=0 FAIL\nworkers=4 event=waiting-broadcast wait_calls=4 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=idle wait_calls=4 timed_out=4 second_scans=4 expected_timeouts=4 PASS\nworkers=4 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\n",
+   "executed": true,
+   "exit_code": 1
+  },
+  {
+   "id": "X009",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "replication",
+   "command": "wsl -d Ubuntu -- python3 work/ai_wakeup_probe.py /tmp/seekdb-2026-final-c41d1c5 worktree",
+   "content": "workers=1 event=scan-broadcast wait_calls=0 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=waiting-broadcast wait_calls=1 timed_out=0 second_scans=1 expected_timeouts=0 PASS\nworkers=1 event=idle wait_calls=1 timed_out=1 second_scans=1 expected_timeouts=1 PASS\nworkers=1 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\nworkers=4 event=scan-broadcast wait_calls=0 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=waiting-broadcast wait_calls=4 timed_out=0 second_scans=4 expected_timeouts=0 PASS\nworkers=4 event=idle wait_calls=4 timed_out=4 second_scans=4 expected_timeouts=4 PASS\nworkers=4 event=stop wait_calls=0 timed_out=0 second_scans=0 expected_timeouts=0 PASS\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X010",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "diff_check",
+   "command": "wsl -d Ubuntu -- git -C /tmp/seekdb-2026-final-c41d1c5 diff --check -- src/observer/omt/ob_ai_service.cpp src/observer/omt/ob_ai_service.h",
+   "content": "",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X011",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "source_check",
+   "command": "wsl -d Ubuntu -- bash -lc 'cd /tmp/seekdb-2026-final-c41d1c5 && rg -n \"ObThreadCond::wait_us|broadcast\\(|struct ObThreadCondGuard|class ObThreadCondGuard\" src/oblib/lib/lock/ob_thread_cond.* && sed -n \"254,291p\" src/sql/ob_sql_trans_control.cpp && sed -n \"66,91p\" src/sql/ob_end_trans_callback.cpp && git rev-parse HEAD'",
+   "content": "src/oblib/lib/lock/ob_thread_cond.cpp:79:int ObThreadCond::wait_us(const uint64_t time_us)\nsrc/oblib/lib/lock/ob_thread_cond.h:89:  int broadcast()\nsrc/oblib/lib/lock/ob_thread_cond.h:96:    } else if (OB_UNLIKELY(0 != (tmp_ret = pthread_cond_broadcast(&cond_)))) {\n    // add tx id to AuditRecord\n    set_audit_tx_id_(session);",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X012",
+   "unit": "WAKE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "official_reference_after",
+   "command": "$u='https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_broadcast.html'\n$r=Invoke-WebRequest -Uri $u -TimeoutSec 12\n$t=([regex]::Replace(([regex]::Replace($r.Content,'<[^>]+>',' ')),'\\s+',' '))\n$r.StatusCode; [regex]::Match($t,'The pthread_cond_broadcast \\(\\) function shall, as a single atomic operation,[^.]+\\.').Value",
+   "content": "200\r\nThe pthread_cond_broadcast () function shall, as a single atomic operation, determine which threads, if any, are blocked on the specified condition variable cond and unblock all of these threads.\r\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X013",
+   "unit": "COS",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "GET https://api.github.com/repos/oceanbase/seekdb/contents/src/data_plane/api/data_plane/vector/ob_vector_cosine_distance.h?ref=c41d1c5005ab8df538765e1a5e477191ddf089e2 ; GET https://api.github.com/repos/llvm/llvm-project/contents/libc/src/__support/FPUtil/FPBits.h",
+   "content": "Both GET 200; lengths of source files reported by API: 15048 and 34102 bytes.",
+   "executed": true
+  },
+  {
+   "id": "X014",
+   "unit": "COS",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "probe",
+   "command": "wsl -d Ubuntu -- python3 work/cosine_probe.py",
+   "content": "equivalence=99000/99000 overflow=36125 nonfinite=39514\nn=1 median_ns baseline=3.806 candidate=4.458 paired_ratio=1.059 range=0.895..1.659\nn=3 median_ns baseline=11.098 candidate=8.104 paired_ratio=0.702 range=0.547..1.168\nn=4 median_ns baseline=12.965 candidate=9.454 paired_ratio=0.654 range=0.499..0.824\nn=7 median_ns baseline=16.731 candidate=8.490 paired_ratio=0.504 range=0.495..0.524\nn=16 median_ns baseline=36.800 candidate=16.672 paired_ratio=0.450 range=0.437..0.468\nn=64 median_ns baseline=191.122 candidate=62.671 paired_ratio=0.359 range=0.262..0.427\nn=256 median_ns baseline=771.072 candidate=311.765 paired_ratio=0.403 range=0.374..0.444\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X015",
+   "unit": "COS",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "probe",
+   "command": "wsl -d Ubuntu -- python3 work/cosine_route.py",
+   "content": "float AVX2 dispatch distance equivalence=17000/17000; finite oracle or SQL-null status checked=15300; zero norms=2590; overflow=1100\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X016",
+   "unit": "COS",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "probe",
+   "command": "wsl -d Ubuntu -- python3 work/cosine_probe.py /tmp/seekdb-2026-final-c41d1c5",
+   "content": "equivalence=99000/99000 overflow=36125 nonfinite=39514\nn=1 median_ns baseline=4.152 candidate=4.696 paired_ratio=0.981 range=0.666..1.678\nn=3 median_ns baseline=8.294 candidate=5.466 paired_ratio=0.687 range=0.510..1.052\nn=4 median_ns baseline=11.144 candidate=6.552 paired_ratio=0.609 range=0.575..0.900\nn=7 median_ns baseline=17.711 candidate=8.849 paired_ratio=0.505 range=0.486..0.530\nn=16 median_ns baseline=35.095 candidate=16.056 paired_ratio=0.459 range=0.450..0.465\nn=64 median_ns baseline=173.546 candidate=67.152 paired_ratio=0.391 range=0.345..0.425\nn=256 median_ns baseline=684.505 candidate=249.849 paired_ratio=0.369 range=0.268..0.402\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X017",
+   "unit": "COS",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "probe",
+   "command": "wsl -d Ubuntu -- python3 work/cosine_route.py /tmp/seekdb-2026-final-c41d1c5",
+   "content": "float AVX2 dispatch distance equivalence=17000/17000; finite oracle or SQL-null status checked=15300; zero norms=2590; overflow=1100\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X018",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "before_registration baseline pair=1: {\"waits\":3,\"skips\":1,\"timeouts\":3,\"signals\":0,\"rescans\":4}",
+   "executed": true,
+   "event_count": 19,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X019",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "before_registration candidate pair=1: {\"waits\":0,\"skips\":4,\"timeouts\":0,\"signals\":0,\"rescans\":4}",
+   "executed": true,
+   "event_count": 13,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X020",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "after_registration baseline pair=1: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}",
+   "executed": true,
+   "event_count": 21,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X021",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "after_registration candidate pair=1: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}",
+   "executed": true,
+   "event_count": 21,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X022",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "before_registration baseline pair=2: {\"waits\":3,\"skips\":1,\"timeouts\":3,\"signals\":0,\"rescans\":4}",
+   "executed": true,
+   "event_count": 19,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X023",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "before_registration candidate pair=2: {\"waits\":0,\"skips\":4,\"timeouts\":0,\"signals\":0,\"rescans\":4}",
+   "executed": true,
+   "event_count": 13,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X024",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "after_registration baseline pair=2: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}",
+   "executed": true,
+   "event_count": 21,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X025",
+   "unit": "TRACE",
+   "role": "experiment",
+   "source": "derived_from_ordered_trace",
+   "phase": "ordered_trace",
+   "command": "python3 work/ai_wakeup_trace.py /tmp/seekdb-2026-final-c41d1c5 work/ai_trace_evidence.json",
+   "content": "after_registration candidate pair=2: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}",
+   "executed": true,
+   "event_count": 21,
+   "raw_file": "work/ai_trace_evidence.json"
+  },
+  {
+   "id": "X026",
+   "unit": "COPY",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "source_review",
+   "command": "rg -n 'resolve_copy_outfile|resolve_into_clause|gen_set_target_list|create_values_table_query' src/sql/resolver/dml/ob_select_resolver.cpp",
+   "content": "Normal SELECT resolves fields before INTO. Non-recursive set and its VALUES rewrite both resolve INTO before creating the output target list; name collection inside resolve_copy_outfile thus sees zero columns.",
+   "executed": true
+  },
+  {
+   "id": "X027",
+   "unit": "COPY",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "curl.exe -L -sS --max-time 15 https://www.rfc-editor.org/rfc/rfc4180.txt -o work/rfc4180.txt",
+   "content": "Section 2.3 specifies that a header has names corresponding to the output fields and should contain the same number of fields as the records.",
+   "executed": true
+  },
+  {
+   "id": "X028",
+   "unit": "COPY",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "baseline",
+   "command": "LD_LIBRARY_PATH=/tmp/seekdb-task-cache/runtime PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 work/copy_roundtrip_probe.py --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb",
+   "content": "failures=['union', 'literals']",
+   "executed": true,
+   "exit_code": 1
+  },
+  {
+   "id": "X029",
+   "unit": "COPY",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "retest",
+   "command": "LD_LIBRARY_PATH=/tmp/seekdb-task-cache/runtime PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 work/copy_roundtrip_probe.py --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb",
+   "content": "failures=[]",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X030",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "Invoke-WebRequest -Uri 'https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/update.html' -TimeoutSec 15",
+   "content": "200\nIf you set a column to the value it currently has, MySQL notices this and does not update it.",
+   "executed": true
+  },
+  {
+   "id": "X031",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "wsl -d Ubuntu -- git -C /tmp/seekdb-2026-final-c41d1c5 diff --check -- src/sql/engine/dml/ob_dml_service.cpp src/sql/resolver/dml/ob_del_upd_resolver.cpp",
+   "content": "",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X032",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "wsl -d Ubuntu -- bash -lc 'cd /tmp/seekdb-2026-final-c41d1c5 && rg -n \"ObDMLService::process_update_row\\(upd_ctdef\" src/sql/engine/dml/ob_table_update_op.cpp src/sql/engine/dml/ob_table_insert_up_op.cpp'",
+   "content": "src/sql/engine/dml/ob_table_update_op.cpp:327:      if (OB_FAIL(ObDMLService::process_update_row(upd_ctdef, upd_rtdef, is_skipped, *this))) {\nsrc/sql/engine/dml/ob_table_insert_up_op.cpp:410:      } else if (OB_FAIL(ObDMLService::process_update_row(upd_ctdef, upd_rtdef, is_skipped, *this))) {\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X033",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "wsl -d Ubuntu -- bash -lc 'cd /tmp/seekdb-2026-final-c41d1c5 && head -14 build/mm-gate-results/mysqltest_log/ai_dependency_rollback.reject'",
+   "content": "embeddings_ready\n1\nnoop_preserves_vectors\nNULL\nnoop_no_tasks\n0\ntext_only_invalidation\nNULL\none_dependency_task\n0\nrollback_restores_modalities\nNULL\nimage_only_invalidation\nNULL\n",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X034",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "wsl -d Ubuntu -- env PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 -u work/noop_sql.py --repo /tmp/seekdb-2026-final-c41d1c5 --case all",
+   "content": "    raise RuntimeError(f'seekdb exited {self.proc.returncode}; log: {self.base}/process.log')\nRuntimeError: seekdb exited 127; log: /tmp/ai-lifecycle-win9dmxe/process.log",
+   "executed": true,
+   "exit_code": 1
+  },
+  {
+   "id": "X035",
+   "unit": "NOOP",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "wsl -d Ubuntu -- env LD_LIBRARY_PATH=/tmp/seekdb-task-cache/runtime PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 -u work/noop_sql.py --repo /tmp/seekdb-2026-final-c41d1c5 --case all",
+   "content": "PASS mixed-row UPDATE 1 preserved, 1 invalidated, pending=1; rollback restores both\nPASS UPSERT equal=0 pending, changed=1 pending; rollback restores original\nPASS nonnull->NULL created a token, NULL->NULL retained it, NULL->nonnull replaced it; rollback restored vector",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X036",
+   "unit": "TYPED",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "online_search",
+   "command": "GET https://api.github.com/repos/oceanbase/seekdb/contents/tools/deploy/mysql_test/test_suite/multimodal_search/t/typed_embedding_input.test?ref=c41d1c5005ab8df538765e1a5e477191ddf089e2",
+   "content": "Upstream typed_embedding_input (sha f44c476aca4d7bfd8388b8e6eab81415ae254365, GitHub contents HTTP 200)",
+   "executed": true
+  },
+  {
+   "id": "X037",
+   "unit": "TYPED",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "first_attempt",
+   "command": "/tmp/seekdb-2026-final-c41d1c5/deps/3rd/u01/obclient/bin/mysqltest --host=127.0.0.1 --port=29893 --user=root --database=oceanbase --tmpdir=/tmp/ai-lifecycle-jf31euxn --logdir=/tmp/ai-lifecycle-jf31euxn --silent --test-file=/tmp/ai-lifecycle-jf31euxn/typed_embedding_input.test --result-file=/tmp/seekdb-2026-final-c41d1c5/tools/deploy/mysql_test/test_suite/multimodal_search/r/mysql/typed_embedding_input.result",
+   "content": "[2026-12-05 11:37:41] mysqltest: At line 30: query 'CREATE TABLE docs(id INT PRIMARY KEY,uri VARCHAR(100),revision BIGINT,\nv VECTOR(4) AI COLUMN(AI_EMBED('mm_typed_embed',JSON_OBJECT('type','image_uri','image_uri',NULLIF(uri,''),'image_revision',revision),4)) WITH(sync_mode='async',max_retries=2))' failed: 1235: Not supported feature or function\n",
+   "executed": true,
+   "exit_code": 1
+  },
+  {
+   "id": "X038",
+   "unit": "TYPED",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "verification",
+   "command": "python3 work/typed_sql_probe.py /tmp/seekdb-2026-final-c41d1c5 work/typed_evidence.json",
+   "content": "[{\"case\":\"column dependency and rollback\",\"field\":\"title\",\"invalidated\":[1,0],\"restored\":[1,1]},{\"case\":\"column dependency and rollback\",\"field\":\"description\",\"invalidated\":[1,0],\"restored\":[1,1]},{\"case\":\"column dependency and rollback\",\"field\":\"image_uri\",\"invalidated\":[0,1],\"restored\":[1,1]},{\"case\":\"column dependency and rollback\",\"field\":\"image_revision\",\"invalidated\":[0,1],\"restored\":[1,1]},{\"case\":\"committed null/empty mixed document\",\"nulls\":[1,1],\"http_delta\":0}]",
+   "executed": true
+  },
+  {
+   "id": "X039",
+   "unit": "JSONL",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "before",
+   "command": "python3 work/jsonl_probe.py --port 29891 --repo /tmp/seekdb-2026-final-c41d1c5",
+   "content": "pymysql.err.NotSupportedError: (1235, 'Not supported feature or function')",
+   "executed": true,
+   "exit_code": 1
+  },
+  {
+   "id": "X040",
+   "unit": "JSONL",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "after",
+   "command": "python3 work/jsonl_probe.py --port 29891 --repo /tmp/seekdb-2026-final-c41d1c5",
+   "content": "PASS official id,title rows= 2\nPASS official id,title,tags,allowed_principals,attrs rows= 2\nPASS independent JSON oracle rows=5: arrays, objects, empty containers, null, missing, escaped bytes",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X041",
+   "unit": "PERF_INPUT",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "recovery",
+   "command": "python3 work/materialize_csv.py /tmp/seekdb-2026-final-c41d1c5",
+   "content": "append-0-7.csv 454483ea122e8e2faa2c3eb3f9be35bbb83e9616fd9052865f54616e36be0a4e\nappend-1-5.csv 53d477c5068fb6cc8fbf8f3fcfee1d826de062668dafee6ecb3fff2f8c7dcbc6\nbase/documents.csv cfdfdc92fa6423e99e0011ee67cb1bd5997c9deb81add1580e7feeafc6dac23c\nVerified all 30 manifest entries",
+   "executed": true,
+   "exit_code": 0
+  },
+  {
+   "id": "X042",
+   "unit": "BENCH",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "bench",
+   "command": "python3 tests/performance/multimodal_search/run_throughput_stack.py",
+   "content": "ValueError: input checksum/path mismatch: append-0-7.csv\nBenchmark exit 1; results in /tmp/mm-stack-oc93c2yy/benchmark",
+   "executed": true,
+   "exit_code": 1,
+   "start_utc": "2026-12-05T03:39:53.358500+00:00",
+   "end_utc": "2026-12-05T03:40:04.126799+00:00",
+   "environment": {
+    "LD_LIBRARY_PATH": "/tmp/seekdb-task-cache/runtime",
+    "PYTHONPATH": "/tmp/seekdb-task-cache/pylibs"
+   },
+   "raw_log": "work/runs/bench-20261205T033953Z.log"
+  },
+  {
+   "id": "X043",
+   "unit": "BENCH",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "bench",
+   "command": "python3 tests/performance/multimodal_search/run_throughput_stack.py",
+   "content": "[static 1/1] Round finished: passed=True; reasons=[]\n[update 1/1] Round finished: passed=True; reasons=[]\n{\"rounds_requested\": 1, \"aggregation\": \"single_round\", \"scoring_mode\": \"qps_sum\", \"score\": 103.05000000000001, \"scenarios\": {\"static\": {\"passed\": true, \"rounds_completed\": 1, \"query_qps\": 52.95, \"p99_ms\": 1124.7888750001493, \"ready_p99_ms\": null, \"score\": 52.95, \"query_error_rate\": 0.0, \"unfinished_query_rate\": 0.05699020480854853, \"resource_peaks\": {\"rss_bytes\": 385261568, \"backlog\": 0, \"oldest_task_age_seconds\": 0}, \"reasons\": []}, \"update\": {\"passed\": true, \"rounds_completed\": 1, \"query_qps\": 50.1, \"p99_ms\": 1132.1347759999298, \"ready_p99_ms\": 809.9186569997983, \"score\": 50.1, \"query_error_rate\": 0.0, \"unfinished_query_rate\": 0.0600375234521576, \"resource_peaks\": {\"rss_bytes\": 404336640, \"backlog\": 2, \"oldest_task_age_seconds\": 0.0403}, \"reasons\": []}}, \"performance_passed\": true, \"contest_passed\": false, \"note\": \"Performance rank is static QPS + update QPS after both scenarios pass.\"}\nBenchmark exit 0; results in /tmp/mm-stack-pw7yvuro/benchmark",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:41:27.096268+00:00",
+   "end_utc": "2026-12-05T03:44:43.626151+00:00",
+   "environment": {
+    "LD_LIBRARY_PATH": "/tmp/seekdb-task-cache/runtime",
+    "PYTHONPATH": "/tmp/seekdb-task-cache/pylibs"
+   },
+   "raw_log": "work/runs/bench-20261205T034127Z.log"
+  },
+  {
+   "id": "X044",
+   "unit": "BENCH",
+   "role": "experiment",
+   "source": "benchmark_summary",
+   "phase": "summary",
+   "command": "python3 tests/performance/multimodal_search/run_throughput_stack.py",
+   "content": "{\"performance_passed\":true,\"score\":103.05000000000001,\"scenarios\":{\"static\":{\"passed\":true,\"query_qps\":52.95,\"p99_ms\":1124.7888750001493,\"ready_p99_ms\":null,\"reasons\":[]},\"update\":{\"passed\":true,\"query_qps\":50.1,\"p99_ms\":1132.1347759999298,\"ready_p99_ms\":809.9186569997983,\"reasons\":[]}}}",
+   "executed": true
+  },
+  {
+   "id": "X045",
+   "unit": "E2E",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "extra",
+   "command": "python3 tools/deploy/mysqltest.py run --test-set file_sql.file_sql_basic,ai_function.ai_column_worker --base-dir build/mm-extra-instance --work-dir build/mm-extra-results --port 2881",
+   "content": "[       OK ] ai_function.ai_column_worker (5.416s)\n[       OK ] file_sql.file_sql_basic (0.072s)\nslice 0 finished: cases=2, failed=0, success=True",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:39:30.652119+00:00",
+   "end_utc": "2026-12-05T03:39:53.309177+00:00",
+   "environment": {
+    "LD_LIBRARY_PATH": "/tmp/seekdb-task-cache/runtime",
+    "MYSQLTEST_VARDIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-extra-instance",
+    "MYSQL_TMP_DIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-extra-results/tmp",
+    "PYTHONPATH": "/tmp/seekdb-task-cache/pylibs"
+   },
+   "raw_log": "work/runs/extra-20261205T033930Z.log"
+  },
+  {
+   "id": "X046",
+   "unit": "GATE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "gate",
+   "command": "python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir build/mm-gate-instance --work-dir build/mm-gate-results --port 2881",
+   "content": "slice 0 finished: cases=8, failed=0, success=False",
+   "executed": true,
+   "exit_code": 1,
+   "start_utc": "2026-12-05T03:28:15.473464+00:00",
+   "end_utc": "2026-12-05T03:28:55.439419+00:00",
+   "environment": {},
+   "raw_log": "work/runs/gate-20261205T032815Z.log"
+  },
+  {
+   "id": "X047",
+   "unit": "GATE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "gate",
+   "command": "python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir build/mm-gate-instance --work-dir build/mm-gate-results --port 2881",
+   "content": "[  FAILED  ] multimodal_search.ai_dependency_rollback (0.546s, exit=1)\n[2026-12-05 11:30:36] mysqltest: At line 18: query 'INSERT INTO imported SELECT id,title FROM read_csv('$MM_FILE_DIR/docs.csv')' failed: 4070: Invalid data\n[  FAILED  ] multimodal_search.file_import_formats (0.088s, exit=1)\n[       OK ] multimodal_search.filter_boundaries (0.118s)\n[       OK ] multimodal_search.rrf_reference (0.058s)\n[2026-12-05 11:31:47] mysqltest: At line 16: query 'SELECT AI_EMBED('mm_typed_embed',NULL) IS NULL AS sql_null' failed: 5083: Invalid data type for the operation\n[  FAILED  ] multimodal_search.typed_embedding_input (0.135s, exit=1)\n[       OK ] multimodal_search.vector_ann (1.674s)\n[       OK ] multimodal_search.vector_routes (0.045s)\n[       OK ] multimodal_search.vector_transaction (0.045s)\nslice 0 finished: cases=8, failed=3, success=False",
+   "executed": true,
+   "exit_code": 1,
+   "start_utc": "2026-12-05T03:29:06.863013+00:00",
+   "end_utc": "2026-12-05T03:32:58.796709+00:00",
+   "environment": {},
+   "raw_log": "work/runs/gate-20261205T032906Z.log"
+  },
+  {
+   "id": "X048",
+   "unit": "GATE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "gate",
+   "command": "python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir build/mm-gate-instance --work-dir build/mm-gate-results --port 2881",
+   "content": "[       OK ] multimodal_search.ai_dependency_rollback (0.590s)\n[2026-12-05 11:36:26] mysqltest: At line 43: Path '/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-instance/data_for_mysqltest_multimodal_search/docs.csv' is not a subdirectory of MYSQLTEST_VARDIR '(null)'or MYSQL_TMP_DIR '(null)'\n[  FAILED  ] multimodal_search.file_import_formats (0.175s, exit=1)\n[       OK ] multimodal_search.filter_boundaries (0.105s)\n[       OK ] multimodal_search.rrf_reference (0.050s)\n[2026-12-05 11:37:36] mysqltest: At line 30: query 'CREATE TABLE docs(id INT PRIMARY KEY,uri VARCHAR(100),revision BIGINT,\n[  FAILED  ] multimodal_search.typed_embedding_input (0.321s, exit=1)\n[       OK ] multimodal_search.vector_ann (1.370s)\n[       OK ] multimodal_search.vector_routes (0.043s)\n[       OK ] multimodal_search.vector_transaction (0.051s)\nslice 0 finished: cases=8, failed=2, success=False",
+   "executed": true,
+   "exit_code": 1,
+   "start_utc": "2026-12-05T03:36:09.041220+00:00",
+   "end_utc": "2026-12-05T03:38:48.342292+00:00",
+   "environment": {},
+   "raw_log": "work/runs/gate-20261205T033609Z.log"
+  },
+  {
+   "id": "X049",
+   "unit": "GATE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "gate",
+   "command": "python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir build/mm-gate-instance --work-dir build/mm-gate-results --port 2881",
+   "content": "[       OK ] multimodal_search.ai_dependency_rollback (0.554s)\n[       OK ] multimodal_search.file_import_formats (0.159s)\n[       OK ] multimodal_search.filter_boundaries (0.051s)\n[       OK ] multimodal_search.rrf_reference (0.040s)\n[       OK ] multimodal_search.typed_embedding_input (0.501s)\n[       OK ] multimodal_search.vector_ann (1.326s)\n[       OK ] multimodal_search.vector_routes (0.055s)\n[       OK ] multimodal_search.vector_transaction (0.066s)\nslice 0 finished: cases=8, failed=0, success=True",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:39:10.687611+00:00",
+   "end_utc": "2026-12-05T03:39:30.610644+00:00",
+   "environment": {
+    "LD_LIBRARY_PATH": "/tmp/seekdb-task-cache/runtime",
+    "MYSQLTEST_VARDIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-instance",
+    "MYSQL_TMP_DIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-results/tmp",
+    "PYTHONPATH": "/tmp/seekdb-task-cache/pylibs"
+   },
+   "raw_log": "work/runs/gate-20261205T033910Z.log"
+  },
+  {
+   "id": "X050",
+   "unit": "GATE",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "gate",
+   "command": "python3 tools/deploy/mysqltest.py run --suite multimodal_search --base-dir build/mm-gate-instance --work-dir build/mm-gate-results --port 2881",
+   "content": "[       OK ] multimodal_search.ai_dependency_rollback (0.543s)\n[       OK ] multimodal_search.file_import_formats (0.155s)\n[       OK ] multimodal_search.filter_boundaries (0.048s)\n[       OK ] multimodal_search.rrf_reference (0.042s)\n[       OK ] multimodal_search.typed_embedding_input (0.492s)\n[       OK ] multimodal_search.vector_ann (1.105s)\n[       OK ] multimodal_search.vector_routes (0.041s)\n[       OK ] multimodal_search.vector_transaction (0.045s)\nslice 0 finished: cases=8, failed=0, success=True",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:45:13.466352+00:00",
+   "end_utc": "2026-12-05T03:45:33.558405+00:00",
+   "environment": {
+    "LD_LIBRARY_PATH": "/tmp/seekdb-task-cache/runtime",
+    "MYSQLTEST_VARDIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-instance",
+    "MYSQL_TMP_DIR": "/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-results/tmp",
+    "PYTHONPATH": "/tmp/seekdb-task-cache/pylibs"
+   },
+   "raw_log": "work/runs/gate-20261205T034513Z.log"
+  },
+  {
+   "id": "X051",
+   "unit": "E2E",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "lifecycle",
+   "command": "python3 work/ai_lifecycle_sql.py --case all --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb",
+   "content": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has not reached HTTP\nPASS restart: previously pending vector 67 materialized without another user write\nPASS lease recovery: two formerly in-flight vectors visible, queue count=0",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:30:46.083382+00:00",
+   "end_utc": "2026-12-05T03:35:54.497741+00:00",
+   "environment": {},
+   "raw_log": "work/runs/lifecycle-20261205T033046Z.log"
+  },
+  {
+   "id": "X052",
+   "unit": "E2E",
+   "role": "experiment",
+   "source": "record_result",
+   "phase": "lifecycle",
+   "command": "python3 work/ai_lifecycle_sql.py --case all --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb",
+   "content": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has not reached HTTP\nPASS restart: previously pending vector 67 materialized without another user write\nPASS lease recovery: two formerly in-flight vectors visible, queue count=0",
+   "executed": true,
+   "exit_code": 0,
+   "start_utc": "2026-12-05T03:36:09.044054+00:00",
+   "end_utc": "2026-12-05T03:41:17.077052+00:00",
+   "environment": {},
+   "raw_log": "work/runs/lifecycle-20261205T033609Z.log"
+  },
+  {
+   "id": "X053",
+   "role": "experiment",
+   "executed": true,
+   "unit": "BUILD",
+   "phase": "before_init",
+   "command": "XDG_CACHE_HOME=/tmp/seekdb-task-cache python3 build.py build -j4 --host_jvm_args=-Xmx1536m --config=line_tables_only seekdb",
+   "content": "ERROR: Analysis of target '//:seekdb' failed; build aborted: bundled tool is missing: /tmp/seekdb-2026-final-c41d1c5/deps/3rd/usr/local/oceanbase/devtools/bin/clang",
+   "source": "tool_output_excerpt"
+  },
+  {
+   "id": "X054",
+   "role": "experiment",
+   "executed": true,
+   "unit": "BUILD",
+   "phase": "init",
+   "command": "python3 build.py init --linux-profile el8",
+   "content": "Locked dependencies ready: /tmp/seekdb-2026-final-c41d1c5/deps/prebuilt/native",
+   "source": "tool_output_excerpt"
+  },
+  {
+   "id": "X055",
+   "role": "experiment",
+   "executed": true,
+   "unit": "COS",
+   "phase": "independent_compiler_check",
+   "command": "wsl -d Ubuntu --exec python3 work/cosine_release_review.py /tmp/seekdb-2026-final-c41d1c5",
+   "content": "first NaN representation difference n=3 case=1386 ret=-5093 values nan -nan inf vs nan nan inf\nequivalence=99000/99000 overflow=36125 nonfinite=39514\nsemantically equivalent=99000; unequal NaN representation=96; of which successful calls=81\nAVX2 final distances semantic match 54000/54000; bitwise match 54000; different NaN representation 0 (success 0)",
+   "exit_code": 0,
+   "source": "tool_output_excerpt"
+  },
+  {
+   "id": "X056",
+   "role": "experiment",
+   "executed": true,
+   "unit": "BUILD",
+   "phase": "build",
+   "command": "python3 build.py build -j7 --host_jvm_args=-Xmx1536m --config=line_tables_only --disk_cache= seekdb",
+   "content": "INFO: Found 1 target...\nTarget //src/observer:_executable_link up-to-date:\n  /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb\nINFO: Elapsed time: 752.529s, Critical Path: 97.22s\nINFO: 2921 processes: 1539 internal, 1382 linux-sandbox.\nINFO: Build completed successfully, 2921 total actions",
+   "source": "tool_output_excerpt",
+   "exit_code": 0
+  },
+  {
+   "id": "X057",
+   "role": "experiment",
+   "executed": true,
+   "unit": "GATE",
+   "phase": "first_start",
+   "command": "cat build/mm-gate-results/failures/instance/seekdb_log/console.log",
+   "content": "/tmp/seekdb-2026-final-c41d1c5/build/execroot/_main/bazel-out/k8-opt/bin/src/observer/seekdb: error while loading shared libraries: libaio.so.1: cannot open shared object file: No such file or directory",
+   "source": "tool_output_excerpt",
+   "exit_code": 0
+  },
+  {
+   "id": "X058",
+   "role": "experiment",
+   "executed": true,
+   "unit": "GATE",
+   "phase": "runtime_resolution",
+   "command": "LD_LIBRARY_PATH=/tmp/seekdb-task-cache/runtime ldd build/bin/src/observer/seekdb",
+   "content": "libaio.so.1 => /tmp/seekdb-task-cache/runtime/libaio.so.1",
+   "source": "tool_output_excerpt",
+   "exit_code": 0
+  },
+  {
+   "id": "X059",
+   "role": "experiment",
+   "executed": true,
+   "unit": "COS",
+   "phase": "first_release_probe",
+   "command": "deps/3rd/usr/local/oceanbase/devtools/bin/clang++ -std=gnu++20 -O2 -mfma -mavx2 /tmp/cosine_probe_0v5py1cf/probe.cpp -o /tmp/cosine_probe_0v5py1cf/review && /tmp/cosine_probe_0v5py1cf/review",
+   "content": "mismatch dimension=3 case=1386 ret=-5093/-5093",
+   "source": "tool_output_excerpt",
+   "exit_code": 1
+  },
+  {
+   "id": "X060",
+   "role": "experiment",
+   "executed": true,
+   "unit": "E2E",
+   "phase": "mock_and_binary_precheck",
+   "command": "wsl -d Ubuntu -- python3 -m py_compile work/ai_lifecycle_sql.py",
+   "content": "",
+   "source": "tool_output_excerpt",
+   "exit_code": 0
+  },
+  {
+   "id": "X061",
+   "role": "experiment",
+   "executed": true,
+   "unit": "E2E",
+   "phase": "mock_and_binary_precheck",
+   "command": "wsl -d Ubuntu -- python3 work/ai_lifecycle_sql.py --case mock",
+   "content": "PASS mock concurrent hold, current-first HTTP reply, release and vector payload\n",
+   "source": "tool_output_excerpt",
+   "exit_code": 0
+  },
+  {
+   "id": "X062",
+   "role": "experiment",
+   "executed": true,
+   "unit": "E2E",
+   "phase": "mock_and_binary_precheck",
+   "command": "wsl -d Ubuntu -- env PYTHONPATH=/tmp/seekdb-task-cache/pylibs python3 work/ai_lifecycle_sql.py --case all --binary /tmp/seekdb-2026-final-c41d1c5/build/bin/src/observer/seekdb",
+   "content": "usage: ai_lifecycle_sql.py [-h] [--binary BINARY] [--port PORT]\n                           [--scratch SCRATCH]\n                           [--case {all,stale,restart,mock}]\nai_lifecycle_sql.py: error: supply an existing --binary for database tests\n",
+   "source": "tool_output_excerpt",
+   "exit_code": 1
+  },
+  {
+   "id": "X063",
+   "role": "experiment",
+   "executed": true,
+   "unit": "JSONL",
+   "phase": "current_code_review",
+   "command": "sed -n '526,640p;775,848p' src/sql/engine/basic/ob_file_scan_utils.cpp",
+   "content": "case ObJsonNodeType::J_ARRAY:\n    case ObJsonNodeType::J_OBJECT:\n      ret = OB_NOT_SUPPORTED;",
+   "source": "tool_output_excerpt"
+  },
+  {
+   "id": "X064",
+   "role": "experiment",
+   "executed": true,
+   "unit": "JSONL",
+   "phase": "online_search",
+   "command": "GET https://www.rfc-editor.org/rfc/rfc8259.txt",
+   "content": "An array is an ordered sequence of zero or more values.",
+   "http_status": 200,
+   "source": "reference_excerpt"
+  },
+  {
+   "id": "X065",
+   "role": "experiment",
+   "executed": true,
+   "unit": "JSONL",
+   "phase": "before",
+   "command": "python3 work/jsonl_probe.py --port 29891 --repo /tmp/seekdb-2026-final-c41d1c5",
+   "content": "pymysql.err.NotSupportedError: (1235, 'Not supported feature or function')",
+   "exit_code": 1,
+   "source": "tool_output_excerpt"
+  },
+  {
+   "id": "X066",
+   "role": "experiment",
+   "executed": true,
+   "unit": "BENCH",
+   "phase": "quality_audit",
+   "command": "Read official/benchmark/{static-1,update-1}/quality-{0,1,2}/quality.json and each window summary",
+   "content": "6 checkpoints × 128 queries; each checkpoint has 16 buckets. Minimum bucket recall=1.0, minimum bucket NDCG=1.0 across all 6 checkpoints. Update windows committed 10/10 and 10/10 writes; ready probes 5/5 and 5/5.",
+   "source": "derived_from_official_reports"
+  }
+ ],
+ "student_post_result_review": {
+  "result": "收到参赛者原文，保留在 TRACE 单元，随后按其要求补测。",
+  "student_evidence": [
+   {
+    "pointer": "/conversations/26/content",
+    "quote": "如果两版的同步条件一致，且结果按同一口径统计，这次对照能证明：旧版在这个场景下可以出现超时，新版在这一次运行中有 0 个 worker 超时。 这支持“新版修复了该问题”的判断，但单次运行还不足以证明所有并发时序下都不会超时。4 个 worker 共享一次广播，也不能把它们当作 4 次独立试验。\n如果要进一步断言“旧版漏唤醒了 3 个 worker”，还需要看等待和唤醒记录。空扫描完成不等于已经开始等待，最终超时也不等于从未被唤醒。 最有区分力的证据是每个 work"
+   }
+  ]
+ },
+ "learning_units": [
+  {
+   "unit": "CSV",
+   "chain": "CSV 文本列的类型探测",
+   "dimension": "技术理解与迁移",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/13/content",
+     "quote": "File SQL 审阅发现 read_csv(..., all_varchar=true) 在整份文件的 schema 推导与实际 scan 仍对每个非空字段尝试整数、浮点、布尔和日期解析再丢弃；正常导入商品描述、URI、ACL 标签亦可用已解析的 VARCHAR 目标跳过此步骤。已在线核对 DuckDB 官方 all_varchar 语义，方案保持首行自动表头探测、引号/NULL 规则，独立检查改前改后字节与计时。"
+    },
+    {
+     "pointer": "/conversations/19/content",
+     "quote": "CSV 这边先验证一个容易漏掉的边界。即使要求所有列保留为文本，首行自动识别仍要能把 `00042,001.50` 当作数据，导入后也要保留前导零。我会同时测普通类型推断，防止这次改动影响数值列。"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/3/content",
+     "quote": "\"correctness\":[{\"label\":\"no_header\",\"mode\":\"all\",\"expected\":[0,2,9710943895031263921],\"actual\":{\"before\":[0,2,9710943895031263921],\"after\":[0,2,9710943895031263921]}},{\"label\":\"header_all\",\"mode\":\"all\",\"expected\":[1,2,97109438"
+    },
+    {
+     "pointer": "/experiments/3/content",
+     "quote": "\"median_us\":{\"before\":249589.5,\"after\":200025.5},\"rows\":70000,\"columns\":8,\"timing_checksum\":975762482434045781,\"scope\":\"Extracted actual"
+    }
+   ],
+   "rationale": "目标类型已知时，保留空标记、字节和表头语义，省去转换。提取生产解析路径并与独立预期比对，覆盖三组输入。计时含推断、扫描和摘要。完整时间不代表查询吞吐。"
+  },
+  {
+   "unit": "COS",
+   "chain": "余弦距离的逐维溢出检查",
+   "dimension": "独立验证与质疑",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/9/content",
+     "quote": "继续作为检索优化实现 agent。审阅 WSL /tmp/seekdb-2026-final-c41d1c5 native SQL 混合查询相关热点，例如 cosine_distance 复用或向量计算（rust/vector-kernels、SQL 表达式常量处理）/明确的检索路径效率机会。优先寻找能实际隔离基准+正确性验证的安全局部优化，避免修改评分或任何 benchmark 文件。先查在线来源并把计划发我，再实施测试，遵从 AGENTS.md，如做 Rust "
+    },
+    {
+     "pointer": "/conversations/14/content",
+     "quote": "复核 SQL cosine_distance → float 分派 → cosine_calculate_normal：小向量及 SIMD 尾部每维有三次 isinf 判断，4维 Mock 正走该路径。核对上游同提交头文件（GitHub contents 200）和 LLVM FPBits 实现（200）。计划保留原顺序/float 乘法，普通有限输入尝试仅在一段结束检验非有限，遇 Inf/NaN 重走原逐维逻辑以保持原错误、结果与输出参数。先对该局部函数进行基线/"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/15/content",
+     "quote": "equivalence=99000/99000 overflow=36125 nonfinite=39514\nn=1 median_ns baseline=4.152 candidate=4.696 paired_ratio=0.981 range=0.666..1.678\nn=3 median_ns baseline=8.294 candidate=5.466 paired_ratio=0.687 range=0.510..1.052\nn=4 median_ns "
+    },
+    {
+     "pointer": "/experiments/16/content",
+     "quote": "float AVX2 dispatch distance equivalence=17000/17000; finite oracle or SQL-null status checked=15300; zero norms=2590; overflow=1100"
+    },
+    {
+     "pointer": "/experiments/54/content",
+     "quote": "semantically equivalent=99000; unequal NaN representation=96; of which successful calls=81"
+    }
+   ],
+   "rationale": "正常有限值按原顺序累加。异常值重新执行原检查，保留第一次异常的返回状态和中间和。覆盖标量和 AVX2 查询分发；只将运行时间归于局部内核。 仓库 Clang 17 的补测有 96 组内部 NaN 表示不同；54,000 组额外 AVX2 最终距离及状态一致。"
+  },
+  {
+   "unit": "WAKE",
+   "chain": "多个 AI worker 消费一次广播",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/8/content",
+     "quote": "作为实现 agent，负责异步 AI 派生维护、任务处理的一个明确内核优化或正确性缺陷。审阅 WSL Ubuntu /tmp/seekdb-2026-final-c41d1c5 中 src/observer/omt/ob_ai_service.cpp 等的读写版本、无进展轮询、重启等，先在线检索相关官方参考资料，再告诉我你选择的方向/方案后实施，实际测试（编译由 root 负责，可另跑聚焦测试），记录命令、输出、反例和边界到 Windows work/ai_work"
+    },
+    {
+     "pointer": "/conversations/10/content",
+     "quote": "选定单点：ObAiService 当前 wakeup_pending_ 是全 worker 共享、首个等待者即清零。若两个 worker 的空表扫描都早于事务提交、进入 wait 晚于提交广播，只有一个观察到通知，其余可能睡满 60s；批量写入后拖慢派生任务并行恢复。会改为在 worker 每轮扫描前在同一 cond 锁下快照通知代数，入睡前比较代数，提交/停止广播递增；原 lease/重试/事务及 10ms busy 节流不动。已线上检索 POSIX 条件变量关于"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/7/content",
+     "quote": "workers=4 event=scan-broadcast wait_calls=3 timed_out=3 second_scans=4 expected_timeouts=0 FAIL"
+    },
+    {
+     "pointer": "/experiments/8/content",
+     "quote": "workers=4 event=scan-broadcast wait_calls=0 timed_out=0 second_scans=4 expected_timeouts=0 PASS"
+    }
+   ],
+   "rationale": "在空扫描与条件等待之间插入广播。旧布尔标记只供一个线程消费，代数让每个线程独立发现变更。探针替换了条件变量和 SQL 扫描，真实进程恢复另列。"
+  },
+  {
+   "unit": "TRACE",
+   "chain": "广播发生时线程是否已在等待",
+   "dimension": "独立验证与质疑",
+   "student_evidence": [
+    {
+     "pointer": "/conversations/26/content",
+     "quote": "如果两版的同步条件一致，且结果按同一口径统计，这次对照能证明：旧版在这个场景下可以出现超时，新版在这一次运行中有 0 个 worker 超时。 这支持“新版修复了该问题”的判断，但单次运行还不足以证明所有并发时序下都不会超时。4 个 worker 共享一次广播，也不能把它们当作 4 次独立试验。\n如果要进一步断言“旧版漏唤醒了 3 个 worker”，还需要看等待和唤醒记录。空扫描完成不等于已经开始等待，最终超时也不等于从未被唤醒。 最有区分力的证据是每个 work"
+    }
+   ],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/25/content",
+     "quote": "如果你希望材料包含截图要求的“学生本人复盘”，可以用自己的话写一句判断：4 个 worker 同时完成空扫描后收到一次广播，旧版有 3 个进入超时，新版为 0 个。你认为这能证明什么，还需要哪项数据库实测？我会按原文收录，并继续跑集成测试。"
+    },
+    {
+     "pointer": "/conversations/27/content",
+     "quote": "人类已给出实测后判断，核心要求是『最有区分力的证据是每个 worker 登记等待、广播发生、被唤醒和重新检查条件的先后顺序。』请异步队友对原并发 probe 补每线程有序跟踪（序号/worker id/scan empty/broadcast/begin conditional wait/return timeout or signal/rescan），保留同步控制，成对重复同样时序，另测已登记等待再广播。结论须区分广播前尚未等待和真实 cond 等待。不挤占 E2"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/17/content",
+     "quote": "before_registration baseline pair=1: {\"waits\":3,\"skips\":1,\"timeouts\":3,\"signals\":0,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/18/content",
+     "quote": "before_registration candidate pair=1: {\"waits\":0,\"skips\":4,\"timeouts\":0,\"signals\":0,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/19/content",
+     "quote": "after_registration baseline pair=1: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/20/content",
+     "quote": "after_registration candidate pair=1: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/21/content",
+     "quote": "before_registration baseline pair=2: {\"waits\":3,\"skips\":1,\"timeouts\":3,\"signals\":0,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/22/content",
+     "quote": "before_registration candidate pair=2: {\"waits\":0,\"skips\":4,\"timeouts\":0,\"signals\":0,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/23/content",
+     "quote": "after_registration baseline pair=2: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}"
+    },
+    {
+     "pointer": "/experiments/24/content",
+     "quote": "after_registration candidate pair=2: {\"waits\":4,\"skips\":0,\"timeouts\":0,\"signals\":4,\"rescans\":4}"
+    }
+   ],
+   "rationale": "按参赛者复盘补充单调时钟与线程序列。广播在先时，旧版三线程事后进入等待并超时，候选均直接重新检查。登记在先时两版都收到通知。两种受控时序各重复两组，不对所有可能交错作推断。"
+  },
+  {
+   "unit": "COPY",
+   "chain": "集合查询的 CSV 列头",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/37/content",
+     "quote": "第二个独立官方缺陷 file_import_formats 在 COPY (SELECT ... UNION ALL ...) 导出后通过 read_csv 导入报 4070 Invalid data（原用例第18行，已两次）。请协调 research 或你负责文件方向立刻排查 COPY UNION ALL 列头等，保留旧版失败/新方案，正在线程注册+旧写回尚由我跑。可读取 build/mm-gate-instance/data_for_mysqltest_mult"
+    },
+    {
+     "pointer": "/conversations/41/content",
+     "quote": "我负责 COPY，research 唯一负责 typed，evidence 负责 no-op。COPY 现在定位到两个 set resolution 路径中，resolve_copy_outfile 在调用 gen_set_target_list / create_values_table_query 前遍历空的 select item，导致只有空表头。考虑统一在字段列表完成后生成 COPY header（普通 UNION 与 VALUES 改写两条路径均覆盖），不"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/26/content",
+     "quote": "Section 2.3 specifies that a header has names corresponding to the output fields and should contain the same number of fields as the records."
+    },
+    {
+     "pointer": "/experiments/27/content",
+     "quote": "failures=['union', 'literals']"
+    },
+    {
+     "pointer": "/experiments/28/content",
+     "quote": "failures=[]"
+    }
+   ],
+   "rationale": "原版本普通 SELECT 正常，两类 UNION 导出空首行。把取列名推迟到投影解析完成后，复跑四项均正确。"
+  },
+  {
+   "unit": "JSONL",
+   "chain": "嵌套标签与权限的 JSONL 往返",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/42/content",
+     "quote": "另一个确定缺口：json_node_to_value 的 J_ARRAY/J_OBJECT 分支直接 OB_NOT_SUPPORTED，因此官方 docs.jsonl 的 tags/allowed_principals/attrs 即使只投影 id,title 仍会在推断时报错；性能数据同样依赖数组。请你安排我负责这个单点（或确认你/你队友已经在做），互不冲突。我先做独立基线和在线语义核对。"
+    },
+    {
+     "pointer": "/conversations/43/content",
+     "quote": "是，请你负责 JSONL 容器单点，和我改的 SELECT resolver 文件不冲突。AI 双阶段修复已就绪，可先发起增量编译，COPY resolver 几分钟内就绪。"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/38/content",
+     "quote": "pymysql.err.NotSupportedError: (1235, 'Not supported feature or function')"
+    },
+    {
+     "pointer": "/experiments/39/content",
+     "quote": "PASS official id,title rows= 2\nPASS official id,title,tags,allowed_principals,attrs rows= 2\nPASS independent JSON oracle rows=5: arrays, objects, empty containers, null, missing, escaped bytes"
+    }
+   ],
+   "rationale": "保留 JSON 结构、空容器与转义。文件扫描输出序列化文本，业务表接受 JSON 转换。"
+  },
+  {
+   "unit": "NOOP",
+   "chain": "只给输入真正变化的行列创建任务",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/35/content",
+     "quote": "官方门槛发现真实缺陷。首例 ai_dependency_rollback embeddings_ready=1，noop_preserves_vectors 期 1 实 NULL；noop_no_tasks 期 1 实 0，随后 rollback 及单依赖检查也失败。日志 work/runs/gate-20261205T032906Z.log，当前代码 commit 3428de6（你原来的三点），仓库 /tmp/seekdb-2026-final-c41d1c5。"
+    },
+    {
+     "pointer": "/conversations/36/content",
+     "quote": "真实门槛 ai_dependency_rollback 对 no-op UPDATE 返回 NULL 且新增任务，日志 work/runs/gate-20261205T032906Z.log。请作为异步内核实现者立即 review DML 新旧行比较与依赖映射，online search SQL no-op / MySQL 官方参考，告诉我定位与修改策略后实施并留下 work/noop_evidence.json。不要动门槛文件或驱动，不要触碰运行中的 2881，实"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/32/content",
+     "quote": "embeddings_ready\n1\nnoop_preserves_vectors\nNULL\nnoop_no_tasks\n0\ntext_only_invalidation\nNULL\none_dependency_task\n0\nrollback_restores_modalities\nNULL\nimage_only_invalidation\nNULL"
+    },
+    {
+     "pointer": "/experiments/33/content",
+     "quote": "raise RuntimeError(f'seekdb exited {self.proc.returncode}; log: {self.base}/process.log')\nRuntimeError: seekdb exited 127; log: /tmp/ai-lifecycle-win9dmxe/process.log"
+    },
+    {
+     "pointer": "/experiments/34/content",
+     "quote": "PASS mixed-row UPDATE 1 preserved, 1 invalidated, pending=1; rollback restores both\nPASS UPSERT equal=0 pending, changed=1 pending; rollback restores original\nPASS nonnull->NULL created a token, NULL->NULL retained it, NULL->nonnull re"
+    }
+   ],
+   "rationale": "首次官方失败带来两阶段修订。执行层逐行比较前后依赖，按 token 变更入队。独立检查 UPDATE、UPSERT、混合多行、NULL 边界与回滚。"
+  },
+  {
+   "unit": "TYPED",
+   "chain": "类型化输入、缺失值与嵌套依赖",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/40/content",
+     "quote": "请唯一负责 typed_embedding_input 第 16 行 AI_EMBED(model,NULL) 5083 及全用例，包括 typed JSON、缺失与 batch、模型 HTTP payload、异步列与 revision。你现在是此功能负责人，review 官方用例/内核和在线相关依据，先说明方案后实现，保留已有字符串路径，禁改官方夹具驱动。证据存 work/typed_evidence.json。官方 2881 请勿碰。修改就绪即通知 root "
+    },
+    {
+     "pointer": "/conversations/44/content",
+     "quote": "复核 upstream 赛题 mysqltest（GitHub API 200, f44c476a）及 SQL/provider：字面 NULL 和 JSON 均被类型推导拒绝；三种 provider 的共用转换器只 append_string。方案：SQL NULL 短路；真正 SQL JSON 走同一标量/批量验证器，缺失、空、JSON null -> SQL NULL且无 HTTP；保留 text/image_uri 对象及附加 revision 原始二进制，"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/35/content",
+     "quote": "Upstream typed_embedding_input (sha f44c476aca4d7bfd8388b8e6eab81415ae254365, GitHub contents HTTP 200)"
+    },
+    {
+     "pointer": "/experiments/36/content",
+     "quote": "[2026-12-05 11:37:41] mysqltest: At line 30: query 'CREATE TABLE docs(id INT PRIMARY KEY,uri VARCHAR(100),revision BIGINT,\nv VECTOR(4) AI COLUMN(AI_EMBED('mm_typed_embed',JSON_OBJECT('type','image_uri','image_uri',NULLIF(uri,''),'image"
+    },
+    {
+     "pointer": "/experiments/37/content",
+     "quote": "[{\"case\":\"column dependency and rollback\",\"field\":\"title\",\"invalidated\":[1,0],\"restored\":[1,1]},{\"case\":\"column dependency and rollback\",\"field\":\"description\",\"invalidated\":[1,0],\"restored\":[1,1]},{\"case\":\"column dependency and rollbac"
+    }
+   ],
+   "rationale": "首轮支持标量和批量，实际 HTTP 已正确；随后在建表发现 NULLIF 限制，修正后数据库通过图像修订与文本字段的独立更新和回滚检查。"
+  },
+  {
+   "unit": "PERF_INPUT",
+   "chain": "恢复官方数据清单的字节",
+   "dimension": "实验与反馈迭代",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/58/content",
+     "quote": "我独立验证性能输入校验错误：3 个 CSV 经 `csv.reader(StringIO(original, newline=''))` 后用默认 `csv.writer(StringIO(newline='')).writerows(rows)` 仅按 CSV 记录补 CRLF（保留引号内 LF），其 SHA-256 对三者全部与官方 manifest 完全一致。不要直接替换所有 LF。可在临时数据副本或仅该次本地测试的工作树物化这三份获原始哈希的文件后跑正式未改"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/40/content",
+     "quote": "append-0-7.csv 454483ea122e8e2faa2c3eb3f9be35bbb83e9616fd9052865f54616e36be0a4e\nappend-1-5.csv 53d477c5068fb6cc8fbf8f3fcfee1d826de062668dafee6ecb3fff2f8c7dcbc6\nbase/documents.csv cfdfdc92fa6423e99e0011ee67cb1bd5997c9deb81add1580e7feeaf"
+    }
+   ],
+   "rationale": "按 CSV 记录恢复三个原始分隔符，字段内换行原样保留。校验全部 30 项通过后，使用原性能驱动。"
+  },
+  {
+   "unit": "GATE",
+   "chain": "官方八项 SQL 门槛",
+   "dimension": "独立验证与质疑",
+   "student_evidence": [],
+   "agent_evidence": [],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/45/content",
+     "quote": "slice 0 finished: cases=8, failed=0, success=False"
+    },
+    {
+     "pointer": "/experiments/46/content",
+     "quote": "[  FAILED  ] multimodal_search.ai_dependency_rollback (0.546s, exit=1)\n[2026-12-05 11:30:36] mysqltest: At line 18: query 'INSERT INTO imported SELECT id,title FROM read_csv('$MM_FILE_DIR/docs.csv')' failed: 4070: Invalid data\n[  FAILE"
+    },
+    {
+     "pointer": "/experiments/47/content",
+     "quote": "[       OK ] multimodal_search.ai_dependency_rollback (0.590s)\n[2026-12-05 11:36:26] mysqltest: At line 43: Path '/tmp/seekdb-2026-final-c41d1c5/build/mm-gate-instance/data_for_mysqltest_multimodal_search/docs.csv' is not a subdirector"
+    },
+    {
+     "pointer": "/experiments/48/content",
+     "quote": "[       OK ] multimodal_search.ai_dependency_rollback (0.554s)\n[       OK ] multimodal_search.file_import_formats (0.159s)\n[       OK ] multimodal_search.filter_boundaries (0.051s)\n[       OK ] multimodal_search.rrf_reference (0.040s)\n"
+    },
+    {
+     "pointer": "/experiments/49/content",
+     "quote": "[       OK ] multimodal_search.ai_dependency_rollback (0.543s)\n[       OK ] multimodal_search.file_import_formats (0.155s)\n[       OK ] multimodal_search.filter_boundaries (0.048s)\n[       OK ] multimodal_search.rrf_reference (0.042s)\n"
+    }
+   ],
+   "rationale": "证据列出了各次执行的命令、退出码与输出；运行状态以最后一次相应场景实测为准。"
+  },
+  {
+   "unit": "E2E",
+   "chain": "文件回归、异步旧响应与进程恢复",
+   "dimension": "独立验证与质疑",
+   "student_evidence": [],
+   "agent_evidence": [
+    {
+     "pointer": "/conversations/20/content",
+     "quote": "官方 8 个门槛没有明确覆盖进程重启恢复和模型乱序写回，请核对现有 ai_function / ai_column 套件有无现成用例或给我可运行的独立组合（接真实 seekdb 与可阻塞 mock），至少旧请求晚返回、删除/重插和重启后待派生任务恢复要有验证。正在构建内核，稍后我负责数据库层执行。"
+    },
+    {
+     "pointer": "/conversations/21/content",
+     "quote": "请继续负责数据库端到端补充：审阅官方已有 ai_function/ai_column suite 是否有可用流程，若无，请在 Windows work/ 写真实 seekdb PyMySQL + 可阻塞 Mock 的独立可运行黑盒集成测试，用来验证旧请求晚返回、删除/重插、进程重启后待派生任务恢复。不要向产品夹具写代码，独立工作脚本留于 work/。给 root 可运行启动约定及测试真实边界；先试可无内核运行的 py_compile 或 mock 单测，将缺真实数据"
+    }
+   ],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/44/content",
+     "quote": "[       OK ] ai_function.ai_column_worker (5.416s)\n[       OK ] file_sql.file_sql_basic (0.072s)\nslice 0 finished: cases=2, failed=0, success=True"
+    },
+    {
+     "pointer": "/experiments/50/content",
+     "quote": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has"
+    },
+    {
+     "pointer": "/experiments/51/content",
+     "quote": "PASS update: new vector 23 before late reply 11 and after both workers advanced\nPASS replace: new vector 23 before late reply 11 and after both workers advanced\nConfirmed durable queue before kill: pending=1 running=2; pending task has"
+    }
+   ],
+   "rationale": "证据列出了各次执行的命令、退出码与输出；运行状态以最后一次相应场景实测为准。"
+  },
+  {
+   "unit": "BENCH",
+   "chain": "静态及持续更新负载",
+   "dimension": "独立验证与质疑",
+   "student_evidence": [],
+   "agent_evidence": [],
+   "result_evidence": [
+    {
+     "pointer": "/experiments/41/content",
+     "quote": "ValueError: input checksum/path mismatch: append-0-7.csv\nBenchmark exit 1; results in /tmp/mm-stack-oc93c2yy/benchmark"
+    },
+    {
+     "pointer": "/experiments/42/content",
+     "quote": "[static 1/1] Round finished: passed=True; reasons=[]\n[update 1/1] Round finished: passed=True; reasons=[]\n{\"rounds_requested\": 1, \"aggregation\": \"single_round\", \"scoring_mode\": \"qps_sum\", \"score\": 103.05000000000001, \"scenarios\": {\"sta"
+    },
+    {
+     "pointer": "/experiments/43/content",
+     "quote": "{\"performance_passed\":true,\"score\":103.05000000000001,\"scenarios\":{\"static\":{\"passed\":true,\"query_qps\":52.95,\"p99_ms\":1124.7888750001493,\"ready_p99_ms\":null,\"reasons\":[]},\"update\":{\"passed\":true,\"query_qps\":50.1,\"p99_ms\":1132.134775999"
+    },
+    {
+     "pointer": "/experiments/65/content",
+     "quote": "6 checkpoints × 128 queries; each checkpoint has 16 buckets. Minimum bucket recall=1.0, minimum bucket NDCG=1.0 across all 6 checkpoints. Update windows committed 10/10 and 10/10 writes; ready probes 5/5 and 5/5."
+    }
+   ],
+   "rationale": "证据列出了各次执行的命令、退出码与输出；运行状态以最后一次相应场景实测为准。"
+  }
+ ],
+ "plans_not_executed": [
+  {
+   "id": "PLATFORM",
+   "reason": "本机执行公开自测。平台隐含数据、赛方评分及提测需在比赛平台完成。"
+  }
+ ],
+ "retrospective": {
+  "verification_boundary": "受控线程与内核微基准可用于检查机制；数据库层结论以实测日志为准。",
+  "raw_records": "完整的逐线程时间序列和探针，以及官方驱动的输出见复核包。"
+ },
+ "stages": [
+  {
+   "stage": "investigate",
+   "units": [
+    "CSV",
+    "COS",
+    "WAKE",
+    "TRACE"
+   ]
+  },
+  {
+   "stage": "repair",
+   "units": [
+    "NOOP",
+    "COPY",
+    "JSONL",
+    "TYPED"
+   ]
+  },
+  {
+   "stage": "integration",
+   "units": [
+    "GATE",
+    "E2E",
+    "PERF_INPUT",
+    "BENCH"
+   ]
+  }
+ ]
+}
